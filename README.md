@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://a842869143-source.github.io/lappatch/?lang=zh"><img src="https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/hero.jpg" width="100%" alt="LapPatch · 同一串按键，三份改法。开着红色跑车穿过日落海岸。" /></a>
-  <p><strong><a href="https://a842869143-source.github.io/lappatch/?lang=zh">开始试玩</a>　·　<a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip">下载编程 Skill</a>　·　<a href="METHOD.md">复现实验</a>　·　<a href="README.en.md">English</a></strong></p>
+  <p><strong><a href="https://a842869143-source.github.io/lappatch/?lang=zh">开始试玩</a>　·　<a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示</a>　·　<a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip">下载编程 Skill</a>　·　<a href="METHOD.md">复现实验</a>　·　<a href="README.en.md">English</a></strong></p>
 </div>
 
 # 跟 xQc 学开发，先把车开起来

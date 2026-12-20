@@ -1,6 +1,6 @@
 # LapPatch
 
-[中文](README.md) · [Play in English](https://a842869143-source.github.io/lappatch/?lang=en) · [Method and sources](METHOD.md)
+[中文](README.md) · [Play in English](https://a842869143-source.github.io/lappatch/?lang=en) · [72-second demo in Mandarin](https://www.bilibili.com/video/BV1x3UszQE9f/) · [Method and sources](METHOD.md)
 
 ![LapPatch at sunset](docs/hero.jpg)
 
