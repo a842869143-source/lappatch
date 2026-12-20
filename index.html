@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6f2">
+<title>LapPatch · 跟 xQc 学做游戏</title>
+<meta name="description" content="Three Codex sessions. One wobbly car. Play an 8-second arcade racer, compare input replays and export an editable game. 跟 xQc 学做游戏，亲手改一辆赛车。">
+<meta property="og:title" content="LapPatch · 一辆赛车，三份改法">
+<meta property="og:description" content="三个 Codex 会话改同一辆车。用同一串按键试跑，拿走你自己的改法。">
+<meta property="og:image" content="https://a842869143-source.github.io/lappatch/docs/hero.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ff522e'/%3E%3Cpath d='M15 7h8l-6 18h13l-2 7H7Z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="ico-gh" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.59.1.8-.26.8-.57v-2.17c-3.27.71-3.96-1.38-3.96-1.38-.53-1.36-1.3-1.72-1.3-1.72-1.07-.74.08-.72.08-.72 1.18.09 1.8 1.22 1.8 1.22 1.04 1.8 2.75 1.28 3.42.98.1-.77.42-1.28.75-1.57-2.61-.3-5.35-1.3-5.35-5.79 0-1.28.46-2.33 1.21-3.15-.12-.3-.52-1.5.12-3.12 0 0 .98-.31 3.22 1.2a11.2 11.2 0 0 1 5.87 0c2.24-1.51 3.22-1.2 3.22-1.2.64 1.62.24 2.82.12 3.12.75.82 1.21 1.87 1.21 3.15 0 4.5-2.75 5.49-5.36 5.78.42.36.79 1.08.79 2.18v3.19c0 .31.21.68.81.57A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+ <symbol id="ico-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="ico-race" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="m3 10 7 2m4 0 7-2m-9 4v7"/></symbol>
+ <symbol id="ico-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 0 1 7 7l-3 3m-4 4-2 2a5 5 0 0 1-7-7l3-3"/></symbol>
+ <symbol id="ico-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></symbol>
+ <symbol id="ico-flag" viewBox="0 0 24 24"><path d="M4 21V4q4-2 8 0t8 0v10q-4 2-8 0t-8 0"/></symbol>
+</svg>
+<header><nav class="wrap">
+ <div class="word"><svg viewBox="0 0 48 34" aria-hidden="true"><g fill="#ff552e" stroke="none" transform="translate(11 2) skewX(-18)"><path d="M0 0h11v10H0zm11 10h11v10H11zM22 0h11v10H22zM0 20h11v10H0z"/></g></svg>LapPatch</div>
+ <button id="guide"><svg><use href="#ico-book"/></svg><span data-zh="跟 xQc 学开发" data-en="The xQc method"></span></button>
+ <button id="lang"></button>
+ <a class="gh" href="https://github.com/a842869143-source/lappatch" target="_blank" rel="noopener" aria-label="GitHub"><svg><use href="#ico-gh"/></svg></a>
+ <button class="dark" id="download"><svg><use href="#ico-save"/></svg><span data-zh="导出项目" data-en="Export"></span></button>
+</nav></header>
+<main class="wrap">
+ <div class="intro">
+  <h1 data-zh="我都松手了，车怎么还在飘？" data-en="I let go. Why is it still sliding?"></h1>
+  <p data-zh="同一句吐槽，三个 Codex 会话各改了一版。用同一串按键，试试谁改得好。" data-en="Three Codex sessions tuned the same car. Replay identical steering inputs to judge the fixes."></p>
+ </div>
+ <div class="bench">
+  <section class="player" aria-label="LapPatch">
+   <div id="stage">
+    <canvas id="view" width="1280" height="720" aria-label="Sunset Run"></canvas>
+    <div class="hud"><span id="score"><svg><use href="#ico-flag"/></svg><b id="count">0 / 3</b></span><b id="clock">0.00 / 8.00 s</b></div>
+    <div id="phase"></div>
+    <div id="result" hidden></div>
+    <div class="steer" hidden><button id="left" aria-label="Left">←</button><button id="right" aria-label="Right">→</button></div>
+   </div>
+   <div class="transport">
+    <button id="play" class="hot"></button>
+    <button id="drive"><svg><use href="#ico-race"/></svg><span data-zh="自己开" data-en="Drive"></span></button>
+    <button id="sound" aria-pressed="false"></button>
+    <div class="tracks"><canvas id="ribbon" width="1024" height="76"></canvas>
+    <input id="seek" aria-label="Seek" type="range" min="0" max="480" step="1" value="0"></div>
+   </div>
+   <div class="under"><span id="status" role="status"></span><button id="share"><svg><use href="#ico-link"/></svg><span data-zh="分享这局" data-en="Share"></span></button></div>
+  </section>
+  <section class="garage">
+   <div class="tabs">
+    <button data-tab="0" data-zh="三份改法" data-en="Compare"></button>
+    <button data-tab="1" data-zh="自己改" data-en="Tune"></button>
+    <button data-tab="2" data-zh="交给 AI" data-en="Handoff"></button>
+   </div>
+   <div class="pad">
+    <div id="cases"><select id="sample" aria-label="Replay"></select><label><input id="ghost" type="checkbox" checked><span data-zh="原车影子" data-en="Ghost"></span></label></div>
+    <div id="compare">
+     <div id="rows"></div>
+     <button id="early"></button>
+    </div>
+    <div id="edit" hidden>
+     <label class="upper" for="note" data-zh="哪里不对劲？" data-en="What feels off?"></label>
+     <textarea id="note" rows="2" maxlength="450" spellcheck="false"></textarea>
+     <div class="quick"><button id="match"></button><button id="reset" data-zh="恢复原车" data-en="Reset"></button></div>
+     <div id="sliders"></div>
+     <p id="advice" role="status"></p>
+    </div>
+    <div id="handoff" hidden>
+     <label class="upper" for="brief" data-zh="把任务和项目一起交给编程助手" data-en="Give your agent this brief and the project"></label>
+     <textarea readonly id="brief" rows="8"></textarea>
+     <div class="quick"><button id="copy" data-zh="复制任务" data-en="Copy brief"></button><button id="saveTask" data-zh="保存 .md" data-en="Save .md"></button></div>
+     <p data-zh="在导出项目里继续开发。先看任务，再把结果放回赛道验证。" data-en="Open your exported project, review the brief and test the new build."></p>
+    </div>
+    <div id="meter" aria-live="polite"></div>
+   </div>
+  </section>
+ </div>
+ <section id="lessons"></section>
+</main>
+<footer class="wrap"><span data-zh="独立开源教学项目 · 与 xQc 无隶属关系" data-en="Independent educational project. No affiliation with xQc."></span>
+<a href="https://github.com/a842869143-source/lappatch/tree/main/skills/xqc-playtest" target="_blank" rel="noopener" data-zh="编程技能 xqc-playtest ↗" data-en="Get the xqc-playtest skill ↗"></a>
+<a href="https://github.com/a842869143-source/lappatch/blob/main/METHOD.md" target="_blank" rel="noopener" data-zh="实测方法与来源 ↗" data-en="Methods &amp; sources ↗"></a></footer>
+<dialog id="modal"><button id="close" aria-label="Close">×</button><div id="sheet"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="physics.js"></script>
+<script src="coast.js"></script>
+<script src="garage.js"></script>
+<script src="kit.js"></script>
+<script src="app.js"></script>
+</body></html>

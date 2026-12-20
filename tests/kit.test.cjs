@@ -1,0 +1,132 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { crc32 } = require('node:zlib');
+const { zip } = require('../kit.js');
+const { standalone } = require('../build.cjs');
+const lap = require('../physics.js');
+
+const read = name => fs.readFileSync(require.resolve('../' + name), 'utf8');
+const project = {
+  'index.html': read('index.html'), 'style.css': 'body { color: green; }',
+  'physics.js': read('physics.js'), 'coast.js': '', 'garage.js': read('garage.js'),
+  'kit.js': read('kit.js'), 'app.js': 'globalThis.marker = "</ScRiPt>$&";',
+  'LICENSE': '123456789', 'check.cjs': '// 回放', 'GOAL.md': '原目标 </script>'
+};
+
+// Read entries through the central directory, checking both copies of the metadata.
+function unpack(bytes) {
+  const b = Buffer.from(bytes);
+  const u32 = offset => b.readUInt32LE(offset);
+  const u16 = offset => b.readUInt16LE(offset);
+  const end = b.length - 22;
+  assert.equal(u32(end), 0x06054b50);
+  let p = u32(end + 16);
+  assert.equal(p + u32(end + 12), end);
+  const result = {};
+  for (let i = 0; i < u16(end + 10); i++) {
+    assert.equal(u32(p), 0x02014b50);
+    const local = u32(p + 42);
+    assert.equal(u32(local), 0x04034b50);
+    assert.equal(u16(local + 8), 0);
+    assert.deepEqual(b.subarray(local + 4, local + 30), b.subarray(p + 6, p + 32));
+    const length = u16(p + 28);
+    const name = b.toString('utf8', p + 46, p + 46 + length);
+    const start = local + 30 + length;
+    assert.equal(b.toString('utf8', local + 30, start), name);
+    const data = b.subarray(start, start + u32(p + 20));
+    assert.equal(data.length, u32(p + 24));
+    if (crc32) assert.equal(crc32(data), u32(p + 16));
+    if (name === 'LICENSE') assert.equal(u32(p + 16), 0xcbf43926);
+    result[name] = data.toString('utf8');
+    p += 46 + length;
+  }
+  assert.equal(p, end);
+  return result;
+}
+
+function browser(protocol, embedded) {
+  let data;
+  const document = {
+    getElementById: id => id === 'lap-patch-sources' && embedded && { textContent: embedded },
+    body: { appendChild() {} },
+    createElement: () => ({
+      click() { assert.equal(this.download, 'LapPatch.zip'); },
+      remove() {}
+    })
+  };
+  return vm.createContext({
+    document, location: { protocol }, Blob, TextEncoder, setTimeout() {},
+    URL: { createObjectURL(blob) { data = blob; return 'blob:project'; } },
+    output: async () => unpack(await data.arrayBuffer()),
+    fetch: async name => {
+      assert.equal(protocol, 'https:');
+      return { ok: name in project, text: async () => project[name] };
+    }
+  });
+}
+
+function selection() {
+  return {
+    params: { turn: 154, coast: 90, reverse: 198 },
+    keys: Array.from({ length: 480 }, (_, i) => i % 3 - 1),
+    brief: '测试\n~~~\n</script><img src="external">\n~~~~\n', lang: 'zh'
+  };
+}
+
+test('stored ZIP is deterministic and preserves every source file', () => {
+  assert.deepEqual(unpack(zip(project)), project);
+  assert.deepEqual(zip(project), zip(project));
+});
+
+test('standalone opens offline, exports the original sources and replays a custom garage', async () => {
+  const html = standalone(project);
+  assert.doesNotMatch(html, /<script src=|<link rel="stylesheet"/);
+  const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const ctx = browser('file:', scripts.find(m => m[1].includes('lap-patch-sources'))[2]);
+  for (const [, attributes, source] of scripts) if (!attributes) vm.runInContext(source, ctx);
+  assert.equal(ctx.marker, '</ScRiPt>$&');
+  const input = selection();
+  await ctx.Kit.download(input);
+  const saved = await ctx.output();
+  assert.deepEqual({ ...project, 'garage.js': saved['garage.js'], 'GOAL.md': saved['GOAL.md'] }, saved);
+  assert.ok(saved['GOAL.md'].includes('用户输入'));
+  assert.ok(saved['GOAL.md'].includes('~~~~~text\n' + input.brief + '\n~~~~~'));
+  const reopened = vm.createContext({});
+  vm.runInContext(saved['physics.js'], reopened);
+  vm.runInContext(saved['garage.js'], reopened);
+  assert.equal(reopened.Garage.lang, input.lang);
+  assert.deepEqual({ ...reopened.Garage.params }, input.params);
+  assert.deepEqual([...reopened.Lap.unpack(reopened.Garage.run)], input.keys);
+});
+
+test('hosted download snapshots edits before fetching the files', async () => {
+  const ctx = browser('https:');
+  ctx.Lap = lap;
+  vm.runInContext(project['kit.js'], ctx);
+  const input = { ...selection(), lang: 'en' };
+  const pending = ctx.Kit.download(input);
+  input.keys.fill(0);
+  input.params.coast = 475;
+  await pending;
+  const saved = await ctx.output();
+  vm.runInContext(saved['garage.js'], ctx);
+  assert.equal(ctx.Garage.run, lap.pack(selection().keys));
+  assert.equal(ctx.Garage.params.coast, 90);
+  assert.equal(ctx.Garage.lang, 'en');
+  assert.match(saved['GOAL.md'], /User input/);
+  ctx.fetch = async () => ({ ok: false });
+  await assert.rejects(ctx.Kit.download(input), /Could not load/);
+});
+
+test('raw file pages and invalid edits fail explicitly', async () => {
+  const ctx = browser('file:');
+  ctx.Lap = lap;
+  vm.runInContext(project['kit.js'], ctx);
+  await assert.rejects(ctx.Kit.download(selection()), /LapPatch.html/);
+  for (const bad of [{ params: {} }, { keys: Array(480) }, { keys: [1] }, { lang: 'unknown' }]) {
+    await assert.rejects(ctx.Kit.download({ ...selection(), ...bad }), /Invalid project/);
+  }
+});
