@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://a842869143-source.github.io/lappatch/?lang=zh"><img src="https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/hero.jpg" width="100%" alt="LapPatch · 同一串按键，三份改法。开着红色跑车穿过日落海岸。" /></a>
-  <p><strong><a href="https://a842869143-source.github.io/lappatch/?lang=zh">开始试玩</a>　·　<a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示</a>　·　<a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip">下载编程 Skill</a>　·　<a href="METHOD.md">复现实验</a>　·　<a href="README.en.md">English</a></strong></p>
+  <p><strong><a href="https://a842869143-source.github.io/lappatch/?lang=zh">开始试玩</a>　·　<a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示（初版界面）</a>　·　<a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip">下载编程 Skill</a>　·　<a href="METHOD.md">复现实验</a>　·　<a href="README.en.md">English</a></strong></p>
 </div>
 
 # 跟 xQc 学开发，先把车开起来
@@ -11,9 +11,18 @@
 
 然后我把每次松手提前了 **0.2 秒**。
 
-[打开 LapPatch](https://a842869143-source.github.io/lappatch/?lang=zh)，选 **C**，点 **「换个考题」**。盯住第一道门。只需要八秒，你就能决定下一句该跟 AI 说什么。电脑和手机都能玩，无需账号、模型密钥或安装依赖。
+[打开 LapPatch](https://a842869143-source.github.io/lappatch/?lang=zh)，选 **C**，点 **「提前 0.2 秒松手」**，再点轨迹上的 **01**。画面会停在第 116 帧。保持暂停，切到 **B**，看看车身中心落在门的哪一边。
+
+[![LapPatch 实机界面，左侧是日落海岸和两条同步轨迹，右侧是三份调校与原车的逐门对照](https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/workbench.jpg)](https://a842869143-source.github.io/lappatch/?lang=zh)
+
+橙色实线是当前调校，蓝色虚线是原车。点门号后，判定尺的绿色区间就是允许通过的位置。桌面端用 `K` 播放或暂停，用逗号和句号逐帧查看，`F` 进入专注模式，`Esc` 退出。支持手机触屏，无需账号或模型密钥。
+
+<details>
+<summary>看八秒同步回放</summary>
 
 [![同一串按键在原车和 C 版上的同步回放，原车过一道门，C 版过三道门](https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/race.gif)](https://a842869143-source.github.io/lappatch/?lang=zh)
+
+</details>
 
 ## 你也能这样开工
 
@@ -37,7 +46,7 @@
 
 > 别替我重新开。让几个版本跑刚才那串按键。再试一遍提前松手，把丢分的那一刻给我看。
 
-打开「原车影子」，蓝色是原车，红色是你调的车。点「自己开」，用 **← →**、**A / D** 或触屏驾驶。跑完后切换方案，就能重复你自己的操作。点「分享这局」，朋友打开链接会拿到相同的按键和参数，链接不带你的反馈文字。
+打开「原车影子」，蓝色是原车，红色是你调的车。点「自己开」，用 **← →**、**A / D** 或触屏驾驶。跑完后切换方案，就能重复你自己的操作。点播放器右侧的链接图标，朋友会拿到相同的按键和参数。链接不带你的反馈文字。
 
 ## 给编程助手装上 xqc-playtest
 
@@ -93,6 +102,10 @@ node build.cjs
 
 构建结果在 `dist/`，包含单文件游戏、可编辑源码、技能包和 SHA-256 校验文件。
 
-最有意思的贡献是一条**让现有建议失效的回放**。欢迎在 [Issues](https://github.com/a842869143-source/lappatch/issues) 贴「分享这局」的链接，写下哪一秒感觉不对、你想保留什么。请先确认链接和附件适合公开。
+如开发环境已有 Playwright 和 Chrome，构建后可另跑 `node tests/workbench.browser.cjs`，在断网模式检查 24 种过门对照、逐帧回放、链接恢复和中英文布局。
+
+最有意思的贡献是一条**让现有建议失效的回放**。欢迎在 [Issues](https://github.com/a842869143-source/lappatch/issues) 贴回放链接，写下哪一秒感觉不对、你想保留什么。请先确认链接和附件适合公开。
 
 [MIT](LICENSE) · 作者自荐，AI 辅助开发。独立教学项目，与 xQc 无隶属或合作关系。赛道、赛车和回放系统均为本项目原创。
+
+界面使用 [Barlow Semi Condensed Bold Italic](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) 的拉丁字符子集。字体采用 SIL OFL 1.1，许可全文随字体嵌入 [style.css](style.css)。
