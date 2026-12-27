@@ -1,98 +1,95 @@
-<div align="center">
-  <a href="https://a842869143-source.github.io/lappatch/?lang=zh"><img src="https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/hero.jpg" width="100%" alt="LapPatch · 同一串按键，三份改法。开着红色跑车穿过日落海岸。" /></a>
-  <p><strong><a href="https://a842869143-source.github.io/lappatch/?lang=zh">开始试玩</a>　·　<a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示（初版界面）</a>　·　<a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip">下载编程 Skill</a>　·　<a href="METHOD.md">复现实验</a>　·　<a href="README.en.md">English</a></strong></p>
-</div>
+<p align="center">
+  <a href="https://a842869143-source.github.io/lappatch/?lang=zh">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/coast-night.svg">
+      <img src="docs/showcase/coast-sun.svg" width="100%" alt="LapPatch · 77 号赛车驶过日落海岸，点击在线试驾">
+    </picture>
+  </a>
+</p>
 
-# 跟 xQc 学开发，先把车开起来
+<h3 align="center">跟 xQc 学做游戏</h3>
+<p align="center">用 8 秒回放，测出 AI 改了什么。</p>
 
-**“我都松手了，这车怎么还在飘？”**
+<p align="center">
+  <a href="https://a842869143-source.github.io/lappatch/?lang=zh"><img src="docs/showcase/drive-zh.svg" alt="在线试驾" width="114"></a>&nbsp;
+  <a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip"><img src="docs/showcase/skill-zh.svg" alt="下载 xqc-playtest 编程 Skill" width="114"></a>
+</p>
 
-把这句话发给三个独立的 Codex 会话。三个回答都只改了一个数字，三辆车都拿到了满分。
+<p align="center">
+  <a href="README.en.md">English</a> &nbsp;·&nbsp; <a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示</a> &nbsp;·&nbsp; <a href="METHOD.md">实测方法</a>
+</p>
 
-然后我把每次松手提前了 **0.2 秒**。
+## 早一帧，漏两道门
 
-[打开 LapPatch](https://a842869143-source.github.io/lappatch/?lang=zh)，选 **C**，点 **「提前 0.2 秒松手」**，再点轨迹上的 **01**。画面会停在第 116 帧。保持暂停，切到 **B**，看看车身中心落在门的哪一边。
+> 我都松手了，这车怎么还在飘？……别改车速，也别把转向手感改坏了。
 
-[![LapPatch 实机界面，左侧是日落海岸和两条同步轨迹，右侧是三份调校与原车的逐门对照](https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/workbench.jpg)](https://a842869143-source.github.io/lappatch/?lang=zh)
+三个 Codex 会话都改了松手衰减。[提前 11 帧松手](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L16.N95.R42.N90.L42.N160&p=165-65-220)，三版都过了三道门。[提前 12 帧松手](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)，C 只过了中间那道。
 
-橙色实线是当前调校，蓝色虚线是原车。点门号后，判定尺的绿色区间就是允许通过的位置。桌面端用 `K` 播放或暂停，用逗号和句号逐帧查看，`F` 进入专注模式，`Esc` 退出。支持手机触屏，无需账号或模型密钥。
+[![提前 12 帧松手，第一道门。B 偏右 26.55%，过门。C 偏右 28.31%，漏门。](docs/showcase/frame-116.webp)](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)
+
+**第 116 帧**，白线标出过门的偏差上限，等于半幅路宽的 **28%**。B 通过了，C 超出 0.31 个百分点。
+
+[打开这局回放](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)，点轨迹上的 **01**，再切到 **B**，看橙色指针怎么移。
 
 <details>
-<summary>看八秒同步回放</summary>
+<summary><strong>四种调校跑出了什么成绩？</strong></summary>
 
-[![同一串按键在原车和 C 版上的同步回放，原车过一道门，C 版过三道门](https://raw.githubusercontent.com/a842869143-source/lappatch/main/docs/race.gif)](https://a842869143-source.github.io/lappatch/?lang=zh)
+| 方案 | 衰减 | 示例 | 早 12 帧 |
+| --- | ---: | :---: | :---: |
+| 原车 | 475 ms | 1/3 | 3/3 |
+| A | 100 ms | 3/3 | 3/3 |
+| B | 83 ms | 3/3 | 3/3 |
+| C | 65 ms | 3/3 | 1/3 |
+
+三个独立会话使用同一个模型。拿到答案后，我们逐帧提前松手，第一次出现差距是在第 12 帧，按 60 Hz 算正好是 0.2 秒。这是事后选出的反例，不能用来预测玩家胜率。
+
+[复现完整实验](METHOD.md) · [查看模拟器](physics.js) · [查看绘图代码](coast.js)
 
 </details>
 
-## 你也能这样开工
+## 试试你的手感
 
-看 xQc [亲自试车、修驾驶](https://www.youtube.com/watch?v=jNshDparTv8&t=8322s)，再看他[让五组 AI 做同一款游戏](https://www.youtube.com/watch?v=WExBE9BEEzc&t=10s)。这两个片段让我想试一件事。给几个助手同一句玩家反馈，再让它们的答案过同一套操作。
+1. [打开赛道](https://a842869143-source.github.io/lappatch/?lang=zh)，点「自己开」。用方向键、<kbd>A</kbd> <kbd>D</kbd> 或触屏转向。跑完换个方案，重放你的按键。
+2. 在「自己改」里拖动「松手衰减」。数值越小，松手后收力越快。文字试改使用本地规则，无需模型密钥。
+3. 点「导出项目」，把解压后的文件夹交给编程助手。`garage.js` 记录按键和调校，`GOAL.md` 写着你的反馈。
 
-下面三句话是我们写的练习。打开编程助手和一个空文件夹，第一句就能开工。有现成项目可以从第二步开始。
+## 把练习带进 Codex
 
-**01　先让一个动作能玩**
+`xqc-playtest` 让助手先交一版能玩的，再用你的操作复测，最后换个条件，找出改完还会翻车的地方。
 
-> 做一段八秒的海滨公路。车自动向前，我只管左右，路上有三道门。让我能开、能看成绩、能马上重来。
-
-试一次。记录你最想吐槽的那一秒。哪怕只记下“我松开左键，车又滑出去半个车身”，也足够开始下一轮。
-
-**02　把不喜欢的动作和想保留的手感一起说**
-
-> 我都松手了，这车怎么还在飘？帮我修一下，别改车速，也别把转向手感改坏了。
-
-在「自己改」里试着拖动 **松手衰减**。数值越小，横向速度降得越快。「用本地规则试改」只做关键词匹配，完整反馈可在「交给 AI」里查看。网页本身不调用模型。
-
-**03　把新版本放回刚才的场景**
-
-> 别替我重新开。让几个版本跑刚才那串按键。再试一遍提前松手，把丢分的那一刻给我看。
-
-打开「原车影子」，蓝色是原车，红色是你调的车。点「自己开」，用 **← →**、**A / D** 或触屏驾驶。跑完后切换方案，就能重复你自己的操作。点播放器右侧的链接图标，朋友会拿到相同的按键和参数。链接不带你的反馈文字。
-
-## 给编程助手装上 xqc-playtest
-
-**[下载独立技能包](https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip)**　·　[先读 SKILL.md](skills/xqc-playtest/SKILL.md)　·　[三个练习](skills/xqc-playtest/references/rounds.md)
-
-解压，把包含 `SKILL.md` 的整个 `xqc-playtest` 文件夹放入 Codex 的 `$CODEX_HOME/skills/`。使用默认目录时，文件路径应为 `~/.codex/skills/xqc-playtest/SKILL.md`。在新会话中打开你的项目并试试这句。
+[下载 xqc-playtest](https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip) 并解压，把整个 `xqc-playtest` 文件夹放进 `$CODEX_HOME/skills/`（默认 `~/.codex/skills/`）。在新会话里试试这句。
 
 ```text
-$xqc-playtest 松手之后滑太远了。按住时的速度别动。
-先让我试一次，再用同一段操作对比。找一个能让新版本翻车的例子。
+$xqc-playtest 松手后滑太远了。
+按住时的速度别动。用我的操作对比两版，
+再换个松手时机，看哪版会漏门。
 ```
 
-你说「先整出来」，助手会先做一个能上手的动作。你说「换个做法」，它应保留已经满意的部分，换一个假设重测。要求「多开几组」时，技能会区分独立会话和同一助手写出的多个版本。它不附带模型或算力，也不需要模仿主播说话。
-
-**做普通软件也能用。** [搜索框案例](examples/search/README.md)把“打完字又跳回去了”变成三项测试。输入「青」，再输入「青海」，让旧请求最后返回。接着试清空、删回同一个字。后两个操作会暴露只检查关键词的修复遗漏了什么。
-
-## 拿走这一局
-
-| 你想做什么 | 从这里开始 |
-| --- | --- |
-| 飞行模式下也能玩、能导出 | 下载 [LapPatch.html](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.html)，用浏览器打开 |
-| 从默认赛车开始改 | 下载 [LapPatch.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.zip)，解压后打开 `index.html` |
-| 让助手接着自己的操作改 | 在试玩页点「导出项目」。把解压后的文件夹交给助手，先看 `GOAL.md`，按键和参数在 `garage.js` |
-| 想知道成绩怎么来的 | 看 [实测记录](METHOD.md)、[模拟器](physics.js) 和 [绘图代码](coast.js) |
-
-直接双击解压后的 `index.html` 可以玩。要再次导出，请用单文件版或通过本地 HTTP 服务打开项目。导出包中包含你写的反馈，转发前可以先看一眼 `GOAL.md`。
+[查看 Skill 源码](skills/xqc-playtest/SKILL.md) · [三个练习](skills/xqc-playtest/references/rounds.md) · [搜索框案例](examples/search/README.md)
 
 <details>
-<summary><strong>揭晓答案，以及为什么要再试一次</strong></summary>
+<summary><strong>离线试玩、快捷键与分享</strong></summary>
 
-三次独立会话用的是同一个模型。原始按键由我们编写，三次松手均提前 12 帧是看完回答后搜索得到的反例。每秒 60 帧，判定用车身中心。
+下载 [LapPatch.html](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.html)，直接打开就能离线试玩和导出。要从默认参数开始改，下载 [LapPatch.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.zip)，解压后打开 `index.html`。源码版再次导出需要本地 HTTP 服务。
 
-| 松手衰减 | 示范按键 | 提前 0.2 秒松手 | 示范按键下的滑行量 |
-| --- | :---: | :---: | ---: |
-| 原车 · 475 ms | 1 / 3 | 3 / 3 | 23.5% |
-| A · 100 ms | 3 / 3 | 3 / 3 | 10.4% |
-| B · 83 ms | 3 / 3 | 3 / 3 | 8.8% |
-| C · 65 ms | 3 / 3 | 1 / 3 | 6.9% |
+<kbd>K</kbd> 播放或暂停，<kbd>,</kbd> / <kbd>.</kbd> 逐帧查看，<kbd>F</kbd> 进入专注模式，<kbd>Esc</kbd> 退出。蓝色虚线是原车，橙色实线是当前调校。
 
-C 停得最干脆。提前松手后，第一、三道门却各差半幅路宽的约 0.31%。滑行量取每次松手后最多 250 毫秒的平均横向位移，占半幅路宽的比例。两组固定按键不能代替玩家的偏好。
+点链接图标可以复制回放，只分享语言、按键和调校。导出的 ZIP 还包含你写的反馈，转发前请检查 `GOAL.md`。
+
+[查看实机界面](docs/workbench.jpg) · [看八秒同步回放](docs/race.gif) · [版本与校验文件](https://github.com/a842869143-source/lappatch/releases/latest)
 
 </details>
 
-## 本地验证与贡献
+<details>
+<summary><strong>从空文件夹开始，或在本地复现</strong></summary>
 
-完整仓库在 Node.js 24 下验证，无需 `npm install`。导出的小游戏也能单独运行第一条命令。
+刚开始做游戏，可以把这句话交给编程助手。
+
+> 做一段八秒的海滨公路。车自动向前，我只管左右。放三道门，让我随时能重来。
+
+跑起来以后，描述一个你想改的瞬间，再补一句你想保留的手感。
+
+本仓库用 Node.js 24 验证，以下命令无需安装依赖。导出的小游戏也能单独运行第一条命令。
 
 ```sh
 node check.cjs
@@ -100,12 +97,14 @@ node --test --test-isolation=none
 node build.cjs
 ```
 
-构建结果在 `dist/`，包含单文件游戏、可编辑源码、技能包和 SHA-256 校验文件。
+构建结果在 `dist/`。开发环境已有 Playwright 和 Chrome 时，构建后可运行 `node tests/workbench.browser.cjs`，检查 24 组过门结果、逐帧回放、链接恢复与双语布局。
 
-如开发环境已有 Playwright 和 Chrome，构建后可另跑 `node tests/workbench.browser.cjs`，在断网模式检查 24 种过门对照、逐帧回放、链接恢复和中英文布局。
+</details>
 
-最有意思的贡献是一条**让现有建议失效的回放**。欢迎在 [Issues](https://github.com/a842869143-source/lappatch/issues) 贴回放链接，写下哪一秒感觉不对、你想保留什么。请先确认链接和附件适合公开。
+---
 
-[MIT](LICENSE) · 作者自荐，AI 辅助开发。独立教学项目，与 xQc 无隶属或合作关系。赛道、赛车和回放系统均为本项目原创。
+**找到另一种翻车方式？** [贴一条回放到 Issues](https://github.com/a842869143-source/lappatch/issues)，说说哪一秒不对劲，哪一点你想保留。
 
-界面使用 [Barlow Semi Condensed Bold Italic](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) 的拉丁字符子集。字体采用 SIL OFL 1.1，许可全文随字体嵌入 [style.css](style.css)。
+练习灵感来自 xQc [亲自试车](https://www.youtube.com/watch?v=jNshDparTv8&t=8322s)和[让五组 AI 做同一款游戏](https://www.youtube.com/watch?v=WExBE9BEEzc&t=10s)。[72 秒视频](https://www.bilibili.com/video/BV1x3UszQE9f/)展示初版界面。本项目与 xQc 无隶属或合作关系。
+
+[MIT](LICENSE) · 作者自荐，AI 辅助开发。赛道与赛车为原创。[Barlow Semi Condensed](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) 字体许可见 [style.css](style.css)。

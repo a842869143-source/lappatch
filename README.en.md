@@ -1,57 +1,111 @@
-# LapPatch
+<p align="center">
+  <a href="https://a842869143-source.github.io/lappatch/?lang=en">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/coast-night.svg">
+      <img src="docs/showcase/coast-sun.svg" width="100%" alt="LapPatch · Drive the number 77 coupe on Sunset Coast">
+    </picture>
+  </a>
+</p>
 
-[中文](README.md) · [Play in English](https://a842869143-source.github.io/lappatch/?lang=en) · [72-second demo in Mandarin (original UI)](https://www.bilibili.com/video/BV1x3UszQE9f/) · [Method and sources](METHOD.md)
+<h3 align="center">Playtest like xQc</h3>
+<p align="center">Eight seconds. Three AI fixes.</p>
 
-![LapPatch at sunset](docs/hero.jpg)
+<p align="center">
+  <a href="https://a842869143-source.github.io/lappatch/?lang=en"><img src="docs/showcase/drive-en.svg" alt="Test drive" width="114"></a>&nbsp;
+  <a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip"><img src="docs/showcase/skill-en.svg" alt="Get the xqc-playtest coding skill" width="114"></a>
+</p>
 
-**I let go. Why is the car still sliding?** Three steering patches clear every gate on the same eight-second drive. Let go a little earlier and one of them misses twice.
+<p align="center">
+  <a href="README.md">中文</a> &nbsp;·&nbsp; <a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72s demo</a> &nbsp;·&nbsp; <a href="METHOD.md">Method</a>
+</p>
 
-## Try the same turn twice
+## One frame earlier
 
-1. Open [the game](https://a842869143-source.github.io/lappatch/?lang=en) or download [LapPatch.html](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.html) and open it offline.
-2. In **Compare**, choose **C · Firm**. Select **Release 0.2 s early**, then click **01** above the chart to pause at frame 116. Switch to **B · Balanced** without resuming. Watch the car’s center move across the gate boundary.
-3. Choose **Drive**. Steer with **← / →**, **A / D**, or the touch controls. When the lap ends, switch patches to replay your own inputs. The link icon copies a replay URL with your inputs and settings. Your feedback stays out of the link.
+> I let go and the car keeps sliding. Keep the speed and steering feel.
 
-[![Sunset Coast with the stock and tuned steering lines and three individual gate results](docs/workbench.en.jpg)](https://a842869143-source.github.io/lappatch/?lang=en)
+Three Codex sessions changed how quickly the car stops sliding. [Let go 11 frames early](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L16.N95.R42.N90.L42.N160&p=165-65-220) and all three clear every gate. [Let go 12 frames early](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220) and setup C clears only the middle gate.
 
-The solid orange line is your setup. The dashed blue line is stock. Select a gate to see the green scoring window. Press `K` to play or pause, comma and period to step by one frame, `F` for focus mode and `Esc` to leave it.
+[![Frame 116. B clears the first gate at 26.55% offset. C misses at 28.31%.](docs/showcase/frame-116.webp)](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)
+
+**Frame 116.** The white tick marks the limit, **28%** of half the road width. B clears the gate. C misses by 0.31 percentage points.
+
+[Open this replay](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220), select **01** on the chart and switch to **B** while paused. Watch the orange pointer move back into the green zone.
 
 <details>
-<summary>Watch the eight-second comparison</summary>
+<summary><strong>How did all four setups do?</strong></summary>
 
-![Steering replay on the coastal road](docs/race.gif)
+| Setup | Coast | Demo | 12 early |
+| --- | ---: | :---: | :---: |
+| Stock | 475 ms | 1/3 | 3/3 |
+| A | 100 ms | 3/3 | 3/3 |
+| B | 83 ms | 3/3 | 3/3 |
+| C | 65 ms | 3/3 | 1/3 |
+
+The three sessions used the same model. After seeing the answers, we moved each release earlier by one frame at a time. The first split came at 12 frames, or 0.2 seconds at 60 Hz. These two scripted runs cannot predict which setup players will prefer.
+
+[Reproduce the experiment](METHOD.md) · [Simulation](physics.js) · [Artwork](coast.js)
 
 </details>
 
-## What changed?
+## Tune your own lap
 
-Three independent Codex sessions used **the same model**. Each received the same complaint and could inspect only [physics.js](physics.js). All three kept the speed, turn response and countersteering response intact. Each shortened the time it takes sideways speed to decay after release.
+1. **Drive.** [Open the game](https://a842869143-source.github.io/lappatch/?lang=en), choose **Drive** and steer with <kbd>←</kbd> <kbd>→</kbd>, <kbd>A</kbd> <kbd>D</kbd> or touch. Switch setups to replay your input.
+2. **Change one number.** In **Tune**, lower **Coast** to shorten the glide after release. The text box matches keywords locally. No API key is needed.
+3. **Hand it off.** Choose **Export**. Unzip the project and give the folder to your coding agent. Your inputs and settings are in `garage.js`, your feedback in `GOAL.md`.
 
-| Setting | Coast | Demo glide | Demo gates | Early gates |
-| --- | ---: | ---: | ---: | ---: |
-| Stock | 475 ms | 23.5% | 1/3 | 3/3 |
-| A · Soft | 100 ms | 10.4% | 3/3 | 3/3 |
-| B · Balanced | 83 ms | 8.8% | 3/3 | 3/3 |
-| C · Firm | 65 ms | 6.9% | 3/3 | 1/3 |
+## The Codex skill
 
-Glide measures sideways travel for up to 250 ms after each release, stopping at the next input. The table gives the average as a percentage of half the road width.
+`xqc-playtest` asks your coding agent to give you something playable, replay your inputs after each change and find a case where the fix breaks down.
 
-We searched for a counterexample **after** seeing the patches. Ending each steering input 12 frames earlier at 60 Hz exposed the tradeoff. Firm stops sliding soonest but falls short of gates one and three. These two recordings can't tell you which setting you'll prefer.
+[Download xqc-playtest](https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip). Unzip it and put the entire `xqc-playtest` folder in `$CODEX_HOME/skills/`, typically `~/.codex/skills/`. Try this in a fresh Codex session.
 
-## Make your own patch
+```text
+$xqc-playtest The car slides too far.
+Keep the speed while I hold the key.
+Replay my inputs before and after.
+Now let go earlier. Who misses a gate?
+```
 
-In **Tune**, adjust **Coast** or type “still sliding” and choose **Try local rule**. This runs a keyword match in your browser. **Handoff** prepares a brief for a coding assistant.
+[Read the skill](skills/xqc-playtest/SKILL.md) · [Three exercises](skills/xqc-playtest/references/rounds.md) · [Apply it to a search box](examples/search/README.md)
 
-Use **Export** on the live site or in the standalone HTML to save your recording and settings in `garage.js` and your brief in `GOAL.md`. For a fresh start, download [LapPatch.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.zip). Extract the ZIP, open `index.html`, and run `node check.cjs` in that folder to compare the demo, early release and saved inputs. Edit one value in `garage.js` and run it again.
+<details>
+<summary><strong>Offline play, controls and sharing</strong></summary>
 
-For another round, [read the playtest workflow](skills/xqc-playtest/SKILL.md) or [download the skill](https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip). In a compatible assistant with the skill installed, open the exported folder and try this prompt.
+[Download LapPatch.html](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.html) for offline play and export. To edit the default game, get [LapPatch.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.zip), extract it and open `index.html`. Serve the source folder over HTTP to export again.
 
-> $xqc-playtest Read GOAL.md. Keep the speed and gates fixed. Show me what changes on my recording when you adjust coast, then try one timing change.
+Use <kbd>K</kbd> to play or pause, <kbd>,</kbd> and <kbd>.</kbd> to step through frames, <kbd>F</kbd> to focus and <kbd>Esc</kbd> to exit. Dashed blue shows stock. Solid orange shows the current setup.
 
-The same approach works for [search suggestions that arrive out of order](examples/search/README.md).
+The link icon shares only the language, recording and tuning. Exported ZIPs include your feedback too. Review `GOAL.md` before sharing the folder.
 
-## Inspiration
+[Workbench](docs/workbench.en.jpg) · [Eight-second comparison](docs/race.gif) · [Releases and checksums](https://github.com/a842869143-source/lappatch/releases/latest)
 
-xQc’s [same-brief challenge](https://www.youtube.com/watch?v=WExBE9BEEzc&t=10s) and [driving feedback](https://www.youtube.com/watch?v=TX7pBc03TPs&t=503s) inspired the exercise. LapPatch is an independent, unofficial educational project built with AI assistance. It has no affiliation with xQc.
+</details>
 
-The embedded Latin subset of [Barlow Semi Condensed Bold Italic](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) is licensed under SIL OFL 1.1. The full font license is included in [style.css](style.css).
+<details>
+<summary><strong>Start from an empty folder or build locally</strong></summary>
+
+Try this prompt in an empty folder.
+
+> Build eight seconds of coastal road. Move the car forward automatically. Let me steer left or right, clear three gates and restart.
+
+Play once. Describe a moment you want to change and one thing you want to keep.
+
+Run the following commands in the repository with Node.js 24. No package installation is needed. The exported mini-game also supports the first command.
+
+```sh
+node check.cjs
+node --test --test-isolation=none
+node build.cjs
+```
+
+Builds land in `dist/`. With Playwright and Chrome installed, run `node tests/workbench.browser.cjs` after building to check 24 gate comparisons, replay controls, links and both languages.
+
+</details>
+
+---
+
+**Found another way to miss?** [Share a replay in Issues](https://github.com/a842869143-source/lappatch/issues). Tell us when it felt wrong and what you would keep.
+
+Inspired by xQc’s [driving feedback](https://www.youtube.com/watch?v=TX7pBc03TPs&t=503s) and [five-team challenge](https://www.youtube.com/watch?v=WExBE9BEEzc&t=10s). The [Mandarin demo](https://www.bilibili.com/video/BV1x3UszQE9f/) shows the original interface. This independent, AI-assisted project has no affiliation with xQc.
+
+[MIT](LICENSE) · Original vehicle and track. The [Barlow Semi Condensed](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) font subset and SIL OFL 1.1 license are embedded in [style.css](style.css).
