@@ -1,7 +1,9 @@
 <p align="center">
   <a href="https://a842869143-source.github.io/lappatch/?lang=en">
     <picture>
+      <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" srcset="docs/showcase/coast-night.svg#drive">
       <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/coast-night.svg">
+      <source media="(prefers-reduced-motion: no-preference)" srcset="docs/showcase/coast-sun.svg#drive">
       <img src="docs/showcase/coast-sun.svg" width="100%" alt="LapPatch · Drive the number 77 coupe on Sunset Coast">
     </picture>
   </a>

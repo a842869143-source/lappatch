@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1680" height="628" viewBox="0 0 1680 628" role="img" aria-labelledby="title desc">
+<svg id="drive" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1680" height="628" viewBox="0 0 1680 628" role="img" aria-labelledby="title desc">
 <title id="title">LapPatch</title>
 <desc id="desc">The number 77 coupe sweeps along Sunset Coast as the sun sets across the bay.</desc>
 <defs>
@@ -52,13 +52,13 @@
 @keyframes posts{to{transform:translateX(-314px)}}
 @keyframes shiver{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8px)}}
 @keyframes glitter{0%,100%{opacity:.45}50%{opacity:1}}
-@media (prefers-reduced-motion:no-preference){
-  .rim{animation:roll .71s linear infinite}
-  .kerbs{animation:track .49s linear infinite}
-  .posts{animation:posts .69s linear infinite}
-  .springs{animation:shiver 1.03s ease-in-out infinite}
-  .wave{animation:glitter 2.5s ease-in-out infinite}
-}
+/* The README selects #drive only when prefers-reduced-motion is no-preference. */
+:root:target{--motion:running}
+.rim{animation:roll .71s linear infinite var(--motion,paused)}
+.kerbs{animation:track .49s linear infinite var(--motion,paused)}
+.posts{animation:posts .69s linear infinite var(--motion,paused)}
+.springs{animation:shiver 1.03s ease-in-out infinite var(--motion,paused)}
+.wave{animation:glitter 2.5s ease-in-out infinite var(--motion,paused)}
 </style>
 </defs>
 <g clip-path="url(#edges)">
