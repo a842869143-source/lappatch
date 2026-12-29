@@ -11,7 +11,7 @@ const lap = require('../physics.js');
 const read = name => fs.readFileSync(require.resolve('../' + name), 'utf8');
 const project = {
   'index.html': read('index.html'), 'style.css': 'body { color: green; }',
-  'physics.js': read('physics.js'), 'coast.js': '', 'garage.js': read('garage.js'),
+  'physics.js': read('physics.js'), 'pit.js': read('pit.js'), 'coast.js': '', 'broadcast.js': '', 'coast-map.js':'', 'garage.js': read('garage.js'),
   'kit.js': read('kit.js'), 'app.js': 'globalThis.marker = "</ScRiPt>$&";',
   'LICENSE': '123456789', 'check.cjs': '// 回放', 'GOAL.md': '原目标 </script>'
 };
@@ -119,6 +119,29 @@ test('hosted download snapshots edits before fetching the files', async () => {
   assert.match(saved['GOAL.md'], /User input/);
   ctx.fetch = async () => ({ ok: false });
   await assert.rejects(ctx.Kit.download(input), /Could not load/);
+});
+
+test('export preserves raw and adjusted inputs, camera state and a frozen setup', async () => {
+  const ctx=browser('https:');
+  ctx.Lap=lap;
+  ctx.Pit=require('../pit.js');
+  vm.runInContext(project['kit.js'],ctx);
+  const params={...lap.stock,coast:69};
+  const take={base:lap.pack(lap.demo),cut:12,frame:116,vs:'C',night:true};
+  const keys=ctx.Pit.release(lap.demo,take.cut);
+  const data={...selection(),params,take,keys};
+  const pending=ctx.Kit.download(data);
+  data.take.frame=480;
+  data.keys.fill(0);
+  data.params.coast=650;
+  await pending;
+  const saved=await ctx.output();
+  vm.runInContext(saved['garage.js'],ctx);
+  const restored=ctx.Pit.decode('',ctx.Garage);
+  assert.deepEqual(restored,{base:lap.demo,params:{...lap.stock,coast:69},cut:12,frame:116,vs:'C',night:true});
+  assert.equal(ctx.Garage.run,lap.pack(ctx.Pit.early));
+  assert.doesNotMatch(saved['garage.js'],/external/);
+  await assert.rejects(ctx.Kit.download(data),/Invalid replay/);
 });
 
 test('raw file pages and invalid edits fail explicitly', async () => {

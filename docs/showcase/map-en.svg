@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 356" width="1090" height="356" role="img">
+  <title>Coast settings that clear every gate</title>
+  <defs><linearGradient id="track"><stop stop-color="#0d1423"/><stop offset=".76" stop-color="#152035"/></linearGradient></defs>
+  <rect width="1090" height="356" fill="url(#track)" rx="16"/>
+  <g font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-weight="600">
+    <path d="M47 29h10L46 57H36zm16 0h10L62 57H52zm16 0h10L78 57H68z" fill="#ff895c"/>
+    <text x="110" y="55" fill="#f7fbff" font-size="32">Coast settings that clear every gate</text>
+    <text x="1047" y="55" text-anchor="end" fill="#a6bbd9" font-size="25" font-weight="700">DEMO · ms</text>
+    <path d="M240 81V301" stroke="#607398" opacity=".52" stroke-dasharray="4 6"/>
+    <text x="240" y="330" text-anchor="middle" fill="#afbfda" font-size="23">30</text>
+<path d="M395 81V301" stroke="#607398" opacity=".52" stroke-dasharray="4 6"/>
+    <text x="395" y="330" text-anchor="middle" fill="#afbfda" font-size="23">200</text>
+<path d="M577 81V301" stroke="#607398" opacity=".52" stroke-dasharray="4 6"/>
+    <text x="577" y="330" text-anchor="middle" fill="#afbfda" font-size="23">400</text>
+<path d="M805 81V301" stroke="#607398" opacity=".52" stroke-dasharray="4 6"/>
+    <text x="805" y="330" text-anchor="middle" fill="#afbfda" font-size="23">650</text>
+    <g transform="translate(0 116)">
+      <text x="36" y="11" fill="#dbe7f7" font-size="32">0–12 frames</text>
+      <rect x="240" y="-14" width="565" height="28" rx="3" fill="#253450"/>
+      <rect x="276" y="-14" width="285" height="28" rx="3" fill="#65ebca"/>
+      <path d="M276 -21v42M560 -21v42" stroke="#65ebca" stroke-width="4"/>
+      <text x="1051" text-anchor="end" y="11" font-size="35" fill="#65ebca">69–381 ms</text>
+    </g>
+<g transform="translate(0 189)">
+      <text x="36" y="11" fill="#dbe7f7" font-size="32">0–13 frames</text>
+      <rect x="240" y="-14" width="565" height="28" rx="3" fill="#253450"/>
+      <rect x="293" y="-14" width="268" height="28" rx="3" fill="#87d8f9"/>
+      <path d="M293 -21v42M560 -21v42" stroke="#87d8f9" stroke-width="4"/>
+      <text x="1051" text-anchor="end" y="11" font-size="35" fill="#87d8f9">88–381 ms</text>
+    </g>
+<g transform="translate(0 262)">
+      <text x="36" y="11" fill="#dbe7f7" font-size="32">0–18 frames</text>
+      <rect x="240" y="-14" width="565" height="28" rx="3" fill="#253450"/>
+      <rect x="403" y="-14" width="158" height="28" rx="3" fill="#adbbff"/>
+      <path d="M403 -21v42M560 -21v42" stroke="#adbbff" stroke-width="4"/>
+      <text x="1051" text-anchor="end" y="11" font-size="35" fill="#adbbff">209–381 ms</text>
+    </g>
+  </g>
+</svg>

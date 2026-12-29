@@ -5,35 +5,64 @@ const {fps,total,gates,radius,stock,limits,demo,simulate,pack,unpack,tick,fresh,
 const url=new URL(location.href);
 let zh=(url.searchParams.get('lang') || Garage.lang || navigator.language).startsWith('zh');
 const t=(a,b)=>zh?a:b;
-const tunes=[stock,...[100,83,65].map(coast=>({...stock,coast}))];
+const tunes=Pit.presets;
 const letters=['0','A','B','C'];
-const early=demo.map((key,i)=>key===demo[i+12]?key:0);
+const early=Pit.early;
+const rescue=unpack('N35.L27.N84.R53.N281');
+let base=demo, previous=null, cut=0, rival=2, split=false, night=false;
+let rate=1, waiting=false, sweepCache, recovery=false, challenge=false;
+let returnFrame=0, forkFrame=0, lastFork=0;
 let own=null, keys=demo, params={...Garage.params}, tab=0, frame=0, active=false, manual=false;
 let before,after,trace=[],car=fresh(),held=new Map(),started=0,paused=false,raf=0,notifyId,audio=null,sound=false;
 const main=$('view'), c=main.getContext('2d',{alpha:false});
 const strip=$('ribbon'), progress=strip.getContext('2d');
 const nameOf=i=>[t('原车','Stock'),t('柔和收力','Soft'),t('适中收力','Balanced'),t('快速收力','Firm')][i];
 const complaint=()=>t('我都松手了，这车怎么还在飘？帮我修一下，别改车速，也别把转向手感改坏了。','I let go and the car keeps sliding. Keep the speed and steering feel.');
-const source=()=>keys===demo?'demo':keys===early?'early':'own';
-const chosen=()=>tunes.findIndex(p=>Object.keys(limits).every(k=>p[k]===params[k]));
+const source=()=>base===demo?(cut===12?'early':cut?'adjusted':'demo'):base===previous?'previous':base===rescue?'rescue':'own';
+const chosen=()=>Pit.preset(params);
 const carName=()=>chosen()<0?t('我的调校','Custom'):nameOf(chosen());
 const fmt=v=>v==null?'—':v.toFixed(1)+'%';
+function applyCut(n){
+  cut=n;
+  keys=n===0?base:base===demo&&n===12?early:Pit.release(base,n);
+}
 function load(){
   try{
-    const data=new URLSearchParams(location.hash.slice(1));
-    params={...Garage.params};
-    const rec=unpack(data.get('r')||Garage.run);
-    const [turn,coast,reverse]=(data.get('p')||'').split('-').map(Number);
-    if(data.has('p')){
-      if(!valid({turn,coast,reverse}))throw Error('Invalid tune');
-      params={turn,coast,reverse};
-    }
-    if(!valid(params))throw Error('Invalid tune');
-    const code=pack(rec);
-    if(code===pack(early))keys=early;
-    else if(code===pack(demo))keys=demo;
-    else own=keys=rec;
-  }catch{keys=demo;params={...stock};warn(t('记录不完整，已载入示例。','Invalid replay. Demo loaded.'))}
+    const take=Pit.decode(location.hash,Garage);
+    params=take.params;
+    base=take.base;
+    if(base!==demo){own=base;lastFork=0}
+    applyCut(take.cut);
+    split=!!take.vs;
+    rival=split?Pit.codes.indexOf(take.vs):Pit.rivalOf(params);
+    night=take.night;
+    frame=take.frame;
+    paused=frame>0&&frame<total;
+  }catch{
+    base=demo;applyCut(0);params={...stock};frame=0;split=night=false;rival=3;
+    warn(t('记录不完整，已载入示例。','Invalid replay. Demo loaded.'));
+  }
+  challenge=false;recovery=false;
+}
+const code=i=>Pit.codes[i]||'M';
+const shortName=i=>i===0?nameOf(0):i<0?t('自调','Mine'):code(i);
+const reference=()=>split?rival:0;
+const pair=()=>shortName(rival)+' / '+shortName(chosen());
+const isDual=()=>split&&!manual;
+function side(i,run){
+  return {code:code(i),name:i<0?carName():nameOf(i),p:i<0?params:tunes[i],run};
+}
+function model(at=frame){
+  return {frame:at,night,cut,zh,left:side(rival,results[rival]),right:side(chosen(),after)};
+}
+function view(at=frame){
+  return {cut,frame:at,vs:split?code(rival):'',night};
+}
+function shareURL(at=frame,duel=split){
+  const u=new URL('https://a842869143-source.github.io/lappatch/');
+  u.searchParams.set('lang',zh?'zh':'en');
+  u.hash=Pit.encode(base,params,{...view(at),vs:duel?code(rival):''});
+  return u.href;
 }
 function warn(msg){clearTimeout(notifyId);$('toast').textContent=msg;$('toast').hidden=false;notifyId=setTimeout(()=>$('toast').hidden=true,3300)}
 function blip(ok){
@@ -53,13 +82,16 @@ const gateIndex=()=>gates.findIndex(g=>g.frame===frame);
 const gateLabel=i=>t('第 '+(i+1)+' 门','Gate '+(i+1));
 const success=ok=>t(ok?'通过':'漏门',ok?'Pass':'Miss');
 const seconds=f=>(f/fps).toFixed(2);
-let livePath=[],exporting=false,focused=false;
+let livePath=[],exporting=false,focused=false,anchorFrame=0;
 function title(el,msg){el.title=msg;el.setAttribute('aria-label',msg)}
 function speak(el,name){el.setAttribute('aria-label',name)}
 function updateSample(){
   const s=$('sample');
   const options=[['demo',t('示例操作','Demo inputs')],['early',t('提前松手','Early release')]];
+  if(source()==='adjusted')options.push(['adjusted',t('示例 −'+cut+' 帧','Demo −'+cut+' f')]);
   if(own)options.push(['own',t('我的操作','My inputs')]);
+  if(previous)options.push(['previous',t('上一局','Last take')]);
+  if(base===rescue)options.push(['rescue',t('救场练习','Rescue')]);
   s.replaceChildren(...options.map(([value,label])=>new Option(label,value)));
   s.value=source();
   fitSample();
@@ -116,7 +148,7 @@ function plot(){
       ctx.lineWidth=1.5;ctx.strokeStyle='#101115';ctx.fillStyle=color;ctx.fill();ctx.stroke();
     }
   };
-  if(!manual&&chosen()!==0)traceLine(before.path,'#84c4fc',true);
+  if(!manual&&(split||chosen()!==0))traceLine(before.path,'#84c4fc',true);
   traceLine(manual?livePath:after.path,'#ff885f',false);
 }
 const pins=gates.map(({frame:at},i)=>{
@@ -131,7 +163,10 @@ for(let f=0;f<=total;f+=fps){
 }
 function chartLabels(){
   $('currentLine').textContent=manual?t('试驾','Live'):carName();
-  document.querySelector('.legend .stock').hidden=manual||chosen()===0;
+  const label=document.querySelector('.legend .stock');
+  label.textContent=shortName(reference());
+  label.hidden=manual||(!split&&chosen()===0);
+  if(split&&!manual)$('currentLine').textContent=shortName(chosen());
   pins.forEach((b,i)=>{
     const ok=manual?car.hits[i]:after.hits[i];
     b.disabled=manual;
@@ -179,7 +214,7 @@ function decision(){
 function checkStatus(){
   const i=gateIndex(),label=$('status');
   let msg,cls='';
-  if(manual)msg=paused?t('已暂停','Paused'):t('方向键或触屏转向','Steer with keys or touch');
+  if(manual)msg=waiting?t('转向后开始录制','Steer to record'):paused?t('已暂停','Paused'):t('方向键或触屏转向','Steer with keys or touch');
   else if(i!==-1&&(!active||paused)){
     const ok=after.hits[i];
     cls=ok?'hit':'miss';
@@ -200,24 +235,34 @@ function checkStatus(){
 function paint(){
   const curr=manual?car:after.path[frame];
   const ghostX=!manual&&$('ghost').checked&&chosen()!==0?before.path[frame].x:null;
-  Coast.draw(c,curr,{gates,radius,ghostX});
+  if(isDual()){
+    Broadcast.dual(c,{...model(),small:main.clientWidth<560,playing:active&&!paused});
+    const i=gateIndex();
+    if(paused||frame===total||frame===0){
+      const info=v=>i<0?v.path[frame].hits.filter(Boolean).length+'/3':success(v.hits[i])+' '+percent(v.offsets[i]);
+      const msg=shortName(rival)+' '+info(before)+' / '+shortName(chosen())+' '+info(after);
+      if($('duelReadout').textContent!==msg)$('duelReadout').textContent=msg;
+    }
+  }else Coast.draw(c,curr,{gates,radius,ghostX,night});
   const score=curr.hits.filter(Boolean).length;
   $('count').innerHTML=score+'<small> / '+gates.length+'</small>';
   $('clock').innerHTML=seconds(frame)+'<small> / '+seconds(total)+' s</small>';
   $('seek').value=frame;
   $('seek').setAttribute('aria-valuetext',seconds(frame)+' s');
   tracks.style.setProperty('--at',frame/total*100+'%');
-  $('track').hidden=frame>0||active;
-  $('result').hidden=frame!==total;
+  $('track').hidden=frame>0||active||isDual();
+  $('result').hidden=frame!==total||isDual();
   if(frame===total){
+    const sub=canRetry()?t('接管前 ','Before ')+simulate(previous,params).score+'/3':
+      chosen()===0?'':t('原车 ','Stock ')+before.score+'/3';
     $('result').innerHTML='<strong>'+after.score+' / '+gates.length+'</strong><span>'+carName()+
-      (chosen()===0?'':' · '+t('原车 ','Stock ')+before.score+'/'+gates.length)+'</span>';
+      (sub?' · '+sub:'')+'</span>';
   }
   const dir=(manual?trace:keys)[frame-1]||0;
   const phase=$('phase');
-  phase.hidden=(!frame&&!manual)||frame===total;
+  phase.hidden=isDual()||(!frame&&!manual)||frame===total;
   if(!phase.hidden){
-    const value=manual&&paused?t('已暂停','Paused'):
+    const value=waiting?t('按方向键出发','Steer to start'):manual&&paused?t('已暂停','Paused'):
       dir===-1?icon('arrow','back')+t('向左','Left'):dir===1?t('向右','Right')+icon('arrow'):t('松手','Coast');
     if(phase.dataset.value!==value){phase.innerHTML=value;phase.dataset.value=value}
   }
@@ -225,37 +270,98 @@ function paint(){
   decision();checkStatus();
   if(manual)plot();
 }
+const canRetry=()=>!manual&&frame===total&&base===own&&lastFork>0&&cut===0;
+function liveGates(){
+  const live=$('liveGates');
+  const header='<div><span>'+t('检查门','Gate')+'</span><span>'+t('时间','Time')+'</span>'+
+    '<span>'+t('原回放','Original')+'</span><span>'+t('本次','Live')+'</span></div>';
+  const badge=hit=>hit===undefined?'—':'<b class="'+(hit?'pass':'miss')+'">'+
+    icon(hit?'check':'cross')+success(hit)+'</b>';
+  live.innerHTML=header+gates.map((g,i)=>'<div class="'+(car.hits.length===i?'next':'')+
+    '"><strong>0'+(i+1)+'</strong><span>'+seconds(g.frame)+' s</span><span>'+badge(after.hits[i])+
+    '</span><span>'+badge(car.hits[i])+'</span></div>').join('');
+  $('driveMode').textContent=recovery?t('从 '+seconds(forkFrame)+' 秒接管','Takeover at '+seconds(forkFrame)+' s'):
+    t('自由试驾','Free drive');
+  $('driveTune').textContent=carName()+' · '+params.coast+' ms';
+  $('driveHelpTitle').textContent=waiting?t('准备好再出发','Ready when you are'):
+    paused?t('试驾已暂停','Drive paused'):t('对准门中心','Aim for the center');
+  $('driveHint').textContent=waiting?
+    t('已保留前 '+forkFrame+' 帧。按方向键开始，也可以松手滑行。','Kept the first '+forkFrame+' frames. Steer to begin, or start by coasting.'):
+    t('结束后可用你刚才的操作对比四种调校。取消会回到原回放。','Compare all four setups with your recording at the finish. Cancel to return to the original.');
+}
 function transport(){
-  const label=paused?['play',t('继续','Resume')]:
+  const label=waiting?['play',t('滑行起步','Coast')]:paused?['play',t('继续','Resume')]:
     active&&manual?['stop',t('结束试驾','Finish')]:
     active?['pause',t('暂停','Pause')]:
     frame===total?['retry',t('重新回放','Replay')]:['play',t('同步回放','Replay')];
   $('play').innerHTML=icon(label[0])+label[1];
   $('play').title=label[1]+' (K)';
   $('drive').disabled=$('seek').disabled=$('share').disabled=$('sample').disabled=manual;
+  $('cancelDrive').hidden=!manual;
+  $('pauseDrive').hidden=!manual||paused;
+  $('drive').hidden=$('speed').hidden=$('split').hidden=$('share').hidden=manual;
   $('ghost').disabled=manual||chosen()===0;
+  $('poster').disabled=$('speed').disabled=$('split').disabled=manual;
+  $('speed').textContent=(manual?'1':String(rate))+'×';
+  title($('speed'),t('回放速度','Replay speed')+' '+$('speed').textContent);
+  $('split').setAttribute('aria-pressed',split&&!manual);
+  document.querySelector('.ghost').hidden=isDual()||manual;
+  document.querySelector('.rival').hidden=!isDual();
+  const retry=canRetry();
+  $('takeover').hidden=manual||(!retry&&(!paused||frame<=0||frame>=total));
+  $('takeover').querySelector('span').textContent=retry?t('从 '+seconds(lastFork)+' 秒再试','Retry at '+seconds(lastFork)+' s'):t('从这里开','Take over');
+  title($('takeover'),retry?$('takeover').textContent:t('保留这之前的按键，从这里接管','Keep previous inputs and drive from here'));
+  $('stage').classList.toggle('duel',isDual());
+  $('stage').classList.toggle('waiting',waiting);
+  document.querySelector('.timingLab').hidden=manual;
+  const sample=document.querySelector('.sample');
+  const target=isDual()?document.querySelector('.plotheader'):$('stage');
+  if(sample.parentElement!==target){target.append(sample);fitSample()}
+  $('duelReadout').hidden=!isDual();
+  $('takeover').disabled=manual;
+  $('openMap').disabled=manual;
+  all('[data-drill]').forEach(b=>b.disabled=manual);
+  updateLight();
+  document.querySelector('.recording span').textContent=waiting?t('等待接管','Ready'):t('试驾录制中','Recording');
   $('download').disabled=manual||exporting;
   document.querySelector('.sample').hidden=manual;
   document.querySelector('.steer').hidden=!manual;
-  document.querySelector('.recording').hidden=!manual||paused;
+  document.querySelector('.recording').hidden=!manual||(paused&&!waiting);
   $('stage').classList.toggle('manual',manual);
   $('driving').hidden=!manual;
+  if(manual)liveGates();
   document.querySelector('.pad').hidden=manual;
   all('[data-tab]').forEach(b=>b.disabled=manual);
   $('peek').hidden=true;chartLabels();checkStatus();
 }
 function halt(){
-  cancelAnimationFrame(raf);active=manual=paused=false;held.clear();
+  cancelAnimationFrame(raf);active=manual=paused=waiting=false;held.clear();
 }
 function finish(){
   const recorded=manual;
-  if(recorded)own=keys=trace.slice();
+  if(recorded){
+    if(recovery||own)previous=recovery?keys.slice():own;
+    lastFork=recovery?forkFrame:0;
+    own=base=trace.slice();
+    applyCut(0);
+    challenge=false;
+    split=false;
+    recovery=false;
+    switchTab(0);
+  }
   halt();frame=total;sync();
   if(recorded&&after.glide==null)warn(t('没有检测到松手。按住左或右，再松开。','No release recorded. Hold a direction, then let go.'));
 }
+function restartClock(){
+  // Keep whole ticks separate from elapsed wall time. Backdating the clock
+  // from a frame like 116 made exact quarter-speed seeks lose a tick.
+  anchorFrame=frame;
+  started=performance.now();
+}
 function animate(now){
   if(!active||paused)return;
-  const target=Math.min(total,Math.max(frame,Math.floor((now-started)*fps/1000)));
+  const elapsed=Math.floor((now-started)*fps*(manual?1:rate)/1000+1e-8);
+  const target=Math.min(total,Math.max(frame,anchorFrame+elapsed));
   if(frame===target){raf=requestAnimationFrame(animate);return}
   while(frame<target){
     if(manual){
@@ -266,25 +372,27 @@ function animate(now){
     frame++;
     if(gates.some(g=>g.frame===frame)){
       blip((manual?car:after.path[frame]).hits.at(-1));
-      if(manual)chartLabels();
+      if(manual){chartLabels();liveGates()}
     }
   }
   if(frame===total){finish();return}
   paint();raf=requestAnimationFrame(animate);
 }
 function begin(driving=false){
-  halt();manual=driving;frame=0;active=true;car=fresh();trace=[];livePath=[car];
+  if(driving)returnFrame=frame;
+  halt();recovery=false;manual=driving;frame=0;active=true;car=fresh();trace=[];livePath=[car];
   if(!manual)report();
   transport();paint();
-  started=performance.now();raf=requestAnimationFrame(animate);
+  restartClock();raf=requestAnimationFrame(animate);
 }
 function suspend(){
   held.clear();
-  if(active&&!paused){paused=true;cancelAnimationFrame(raf);if(!manual)report();transport();paint()}
+  if(active&&!paused){paused=true;cancelAnimationFrame(raf);if(!manual){report();setupText()}transport();paint()}
 }
 function jump(at){
   if(manual)return;
   halt();frame=Math.min(total,Math.max(0,at));paused=frame>0&&frame<total;report();transport();paint();
+  if(tab===2)setupText();
 }
 function reveal(){
   if(!focused&&narrow.matches)$('stage').scrollIntoView({block:'start'});
@@ -296,9 +404,17 @@ $('play').onclick=()=>{
   }
   if(active&&!paused){suspend();return}
   if(!paused||frame>=total){begin();return}
-  paused=false;active=true;started=performance.now()-frame*1000/fps;if(!manual)report();transport();paint();raf=requestAnimationFrame(animate);
+  paused=waiting=false;active=true;restartClock();if(!manual)report();transport();paint();raf=requestAnimationFrame(animate);
 };
 $('drive').onclick=()=>{begin(true);reveal()};
+$('pauseDrive').onclick=suspend;
+$('cancelDrive').onclick=()=>{
+  if(!manual)return;
+  halt();recovery=false;
+  jump(returnFrame);
+  plot();
+  $('play').focus({preventScroll:true});
+};
 $('seek').oninput=e=>jump(Number(e.target.value));
 $('seek').onpointermove=e=>{
   if(e.pointerType!=='mouse'||manual)return;
@@ -318,13 +434,14 @@ function focusLabel(){
 }
 $('focus').onclick=()=>{
   focused=!focused;document.body.classList.toggle('focused',focused);
-  all('header,.garage,#lessons,footer').forEach(el=>el.inert=focused);
+  all('header,.garage,#rounds,#lessons,footer').forEach(el=>el.inert=focused);
   focusLabel();fitSample();
 };
 const dirs={ArrowLeft:-1,ArrowRight:1,a:-1,d:1,A:-1,D:1};
 for(const [id,dir] of [['left',-1],['right',1]]){
   const el=$(id);
   el.onpointerdown=e=>{
+    if(waiting)$('play').click();
     if(!manual||paused)return;
     e.preventDefault();el.setPointerCapture(e.pointerId);held.set(e.pointerId,dir);
   };
@@ -334,13 +451,14 @@ for(const [id,dir] of [['left',-1],['right',1]]){
 addEventListener('keydown',e=>{
   if($('modal').open||e.metaKey||e.ctrlKey||e.altKey)return;
   if(focused&&e.key==='Escape'){$('focus').click();return}
+  if(manual&&e.key==='Escape'){$('cancelDrive').click();return}
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(manual&&Object.hasOwn(dirs,e.key)){
-    e.preventDefault();if(!paused)held.set(e.code||e.key,dirs[e.key]);return;
+    e.preventDefault();if(waiting)$('play').click();if(!paused)held.set(e.code||e.key,dirs[e.key]);return;
   }
   if(e.key.toLowerCase()==='f'&&!e.repeat){e.preventDefault();$('focus').click();return}
   if((e.code==='Space'&&!e.target.closest('button,a'))||e.key.toLowerCase()==='k'){
-    e.preventDefault();if(!e.repeat)$('play').click();return;
+    e.preventDefault();if(!e.repeat)$(manual&&!paused?'pauseDrive':'play').click();return;
   }
   if(!manual&&(e.key===','||e.key==='.')){e.preventDefault();jump(frame+(e.key===','?-1:1))}
 });
@@ -349,21 +467,298 @@ addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 function choose(n,keep=false){
   if(manual)return;
-  halt();params={...n};frame=keep?frame:0;paused=frame>0&&frame<total;sync();
+  const old=chosen();
+  halt();params={...n};
+  if(!split)rival=Pit.rivalOf(params);
+  else if(chosen()===rival)rival=old>=0&&old!==chosen()?old:Pit.rivalOf(params);
+  frame=keep?frame:0;paused=frame>0&&frame<total;sync();
 }
 function pick(next){
   if(!next||manual)return;
-  halt();keys=next;frame=0;sync();
+  halt();base=next===early?demo:next;applyCut(next===early?12:0);frame=0;challenge=false;sync();
 }
-$('sample').onchange=e=>pick({own,demo,early}[e.target.value]);
+$('sample').onchange=e=>pick({own,demo,early,previous,rescue}[e.target.value]);
 function watchTune(){begin();reveal()}
-$('early').onclick=()=>{pick(keys===early?demo:early);watchTune()};
+
+// The sweep is keyed by the raw take, never by a previously trimmed result.
+const cells=Array.from({length:Pit.maxCut+1},()=>{
+  const cell=document.createElement('i');
+  $('bars').append(cell);
+  return cell;
+});
+function timings(){
+  const id=[rival,params.turn,params.coast,params.reverse].join('/');
+  if(sweepCache?.base!==base||sweepCache.id!==id){
+    sweepCache={id,base,...Pit.sweep(base,tunes[rival],params)};
+  }
+  return sweepCache;
+}
+function describe(run){
+  return t('最多早 '+run.cut+' 帧','Up to '+run.cut+' frames early')+' · '+
+    shortName(rival)+' '+run.left+'/3 · '+shortName(chosen())+' '+run.right+'/3'+
+    (run.gate<0?'':' · '+gateLabel(run.gate));
+}
+function updateLab(){
+  const {runs,adjustable,first}=timings();
+  const left=$('rival');
+  left.replaceChildren(...tunes.map((_,i)=>{
+    const item=new Option(shortName(i),String(i));
+    item.disabled=chosen()===i;
+    return item;
+  }));
+  left.value=String(rival);
+  $('cut').value=cut;
+  $('cut').setAttribute('aria-valuetext',describe(runs[cut]));
+  $('cut').disabled=!adjustable;
+  $('minus').disabled=$('restore').disabled=!cut;
+  $('plus').disabled=cut===Pit.maxCut||!adjustable;
+  $('cutLabel').textContent=cut+t(' 帧',' f')+' / '+Math.round(cut*1000/fps)+' ms';
+  cells.forEach((cell,i)=>{
+    const run=runs[i];
+    cell.style.setProperty('--score',Math.max(8,run.right/3*100)+'%');
+    cell.classList.toggle('difference',run.gate!==-1);
+    cell.classList.toggle('selected',cut===i);
+  });
+  const info=t('柱高是当前方案通过的门数，菱形标出'+pair()+'判定不同的时机。',
+    'Height shows the current score. Diamonds mark different gate results for '+pair()+'.');
+  title($('cut'),t('提前松手。','Release early. ')+info);
+  title($('early'),pair()+' · '+t('逐帧试到提前 18 帧，定位第一道判定不同的门',
+    'Compare 0–18 frames early and pause at the first different gate'));
+  const note=$('scanNote');
+  note.textContent=first?
+    t('早 '+first.cut+' 帧，第 '+(first.gate+1)+' 门判定不同','At '+first.cut+' frames early, gate '+(first.gate+1)+' differs'):
+    adjustable?t('提前 0–18 帧，逐门判定相同','Same results from 0 to 18 frames early'):
+    t('没有可提前的松手动作','No adjustable releases');
+  const score=$('duoScore');
+  score.hidden=!challenge;
+  if(challenge){
+    const a=runs[0].right,b=runs[12].right;
+    const valid=params.turn===stock.turn&&params.reverse===stock.reverse;
+    const clear=valid&&a+b===6;
+    score.classList.toggle('clear',clear);
+    score.textContent=valid?(clear?t('已通关！','Cleared! '):'')+t('示例 ','Demo ')+a+'/3 · '+t('早 12 帧 ','12 early ')+b+'/3':
+      t('本关仅改松手衰减。将起转和反打恢复为 165 和 220 ms。','Coast only. Restore Turn to 165 and Reverse to 220 ms.');
+  }
+}
+function updateLight(){
+  const key=night?'moon':'sun';
+  const titleText=night?t('月升湾','MOONRISE'):t('日落海岸','COASTAL SPRINT');
+  document.body.classList.toggle('night',night);
+  $('track').querySelector('span').textContent=titleText;
+  $('track').querySelector('h1').textContent=night?'Moonrise Bay':'Sunset Coast';
+  $('track').querySelector('use').setAttribute('href','#ico-'+key);
+  $('light').querySelector('use').setAttribute('href','#ico-'+(night?'sun':'moon'));
+  $('light').querySelector('span').textContent=night?t('切到日落','Sunset'):t('切到夜景','Night');
+  $('light').setAttribute('aria-pressed',night);
+  title($('light'),night?t('切换至日落海岸','Switch to Sunset Coast'):t('切换至月升湾夜景','Switch to Moonrise Bay'));
+  speak($('view'),isDual()?t('同一串按键双车分屏','Same-input split screen'):titleText);
+}
+function localizeLab(){
+  title($('minus'),t('少提前一帧','Release one frame later'));
+  title($('plus'),t('多提前一帧','Release one frame earlier'));
+  title($('restore'),t('恢复这局原始按键','Restore this take’s original inputs'));
+  title($('split'),t('双车同步分屏','Synchronized split screen'));
+  title($('poster'),t('生成过门战报与回放链接','Make a race card and replay link'));
+  title($('rival'),t('选择分屏左侧的对照车','Select left-hand reference car'));
+  updateLight();
+}
+function rescore(n,at=frame){
+  halt();
+  applyCut(n);
+  frame=at;
+  paused=frame>0&&frame<total;
+  sync();
+}
+function changeTiming(n){
+  if(manual||n<0||n>Pit.maxCut||cut===n)return;
+  rescore(n,frame>0&&frame<total?frame:gates[timings().first?.gate??0].frame);
+}
+$('cut').oninput=e=>changeTiming(Number(e.target.value));
+$('minus').onclick=()=>changeTiming(cut-1);
+$('plus').onclick=()=>changeTiming(cut+1);
+$('restore').onclick=()=>changeTiming(0);
+function probe(e){
+  if(manual||$('cut').disabled)return;
+  const box=$('cut').getBoundingClientRect();
+  const n=Math.max(0,Math.min(Pit.maxCut,Math.floor((e.clientX-box.left)*cells.length/box.width)));
+  const tip=$('probe');
+  tip.textContent=describe(timings().runs[n]);
+  tip.hidden=false;
+  const pad=tip.offsetWidth/2+7;
+  tip.style.left=Math.max(pad,Math.min(document.documentElement.clientWidth-pad,e.clientX))-box.left+'px';
+}
+$('cut').onpointerdown=$('cut').onpointermove=probe;
+$('cut').onpointerup=$('cut').onpointercancel=e=>{if(e.pointerType!=='mouse')$('probe').hidden=true};
+$('cut').onpointerleave=()=>$('probe').hidden=true;
+$('early').onclick=()=>{
+  const {first}=timings();
+  split=true;
+  if(first){
+    rescore(first.cut,gates[first.gate].frame);
+  }else{
+    rescore(cut,gates[0].frame);
+    warn($('scanNote').textContent);
+  }
+  reveal();
+};
+$('split').onclick=()=>{split=!split;sync()};
+$('rival').onchange=e=>{
+  rival=Number(e.target.value);
+  sync();
+};
+$('light').onclick=()=>{
+  night=!night;
+  updateLight();
+  paint();
+};
+$('speed').onclick=()=>{
+  rate=rate===1?.5:rate===.5?.25:1;
+  if(active&&!paused)restartClock();
+  transport();
+};
+$('takeover').onclick=()=>{
+  const origin=frame;
+  if(canRetry())jump(lastFork);
+  if(manual||!paused||frame<=0||frame>=total)return;
+  // Cut precisely at the playhead. No wall-clock time is recorded while
+  // waiting for the first input, including on touch screens.
+  returnFrame=origin;forkFrame=frame;
+  halt();manual=active=paused=waiting=recovery=true;
+  trace=keys.slice(0,frame);
+  livePath=after.path.slice(0,frame+1);
+  car=livePath[frame];
+  transport();paint();reveal();
+};
+function drill(kind){
+  if(manual)return;
+  halt();
+  base=kind==='rescue'?rescue:demo;
+  params={...tunes[3]};rival=2;
+  challenge=kind==='tune';split=kind==='split';
+  night=kind==='rescue';
+  applyCut(split||challenge?12:0);
+  frame=kind==='rescue'?300:gates[0].frame;paused=true;
+  switchTab(challenge?1:0);
+  updateLight();sync();
+  if(kind==='rescue')$('takeover').click();
+  else if(challenge)$('advice').textContent=t('只改松手衰减，试着让两次回放都过三道门。','Change only Coast. Aim for 3/3 on both recordings.');
+  $('stage').scrollIntoView({block:'start'});
+}
+all('[data-drill]').forEach(b=>b.onclick=()=>drill(b.dataset.drill));
+function thumbnails(){
+  const left=side(2,simulate(early,tunes[2])),right=side(3,simulate(early,tunes[3]));
+  const [a,b,d]=all('.drills canvas').map(el=>el.getContext('2d'));
+  Broadcast.dual(a,{frame:116,left,right,night:false,zh,small:true});
+  Coast.draw(b,simulate(rescue,tunes[3]).path[300],{night:true});
+  Coast.draw(d,simulate(demo,tunes[3]).path[0],{});
+}
+
+function cardDialog(){
+  let gate=gateIndex();
+  if(gate<0)gate=after.hits.findIndex((hit,i)=>hit!==results[rival].hits[i]);
+  if(gate<0)gate=0;
+  const buttons=gates.map((_,i)=>'<button data-card="'+i+'">'+gateLabel(i)+'</button>');
+  show('<h2>'+t('过门战报','Race card')+'</h2>'+
+    '<div class="gateTabs">'+buttons.join('')+'</div>'+
+    '<canvas id="print" width="1600" height="1440"></canvas>'+
+    '<p id="printText" role="status"></p>'+
+    '<div class="shareActions"><button id="posterSave" class="hot">'+icon('save')+
+    t('保存 PNG','Save PNG')+'</button><button id="posterLink" class="raised">'+icon('link')+
+    t('复制分屏回放','Copy replay')+'</button></div>'+
+    '<input id="posterURL" readonly hidden aria-label="'+t('回放链接','Replay link')+'">'+
+    '<p class="privacy">'+t('图片在本机生成。链接只包含按键、参数、画面和帧号。','Rendered locally. Only the recording, settings, scene and frame are shared.')+'</p>');
+  const canvas=$('print'), url=$('posterURL');
+  const draw=i=>{
+    gate=i;
+    const f=gates[i].frame;
+    all('[data-card]').forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
+    Broadcast.card(canvas,model(f));
+    url.value=shareURL(f,true);url.hidden=true;
+    const label=s=>s.name+' '+success(s.run.hits[i])+' '+percent(s.run.offsets[i]);
+    $('printText').textContent=label(side(rival,results[rival]))+'  /  '+label(side(chosen(),after));
+    speak(canvas,$('printText').textContent);
+    $('posterLink').innerHTML=icon('link')+t('复制分屏回放','Copy replay');
+  };
+  all('[data-card]').forEach((b,i)=>b.onclick=()=>draw(i));
+  draw(gate);
+  $('posterSave').onclick=()=>{
+    const a=document.createElement('a');
+    a.download='LapPatch-'+code(rival)+'-'+code(chosen())+'-gate-'+(gate+1)+'.png';
+    a.href=canvas.toDataURL('image/png');
+    a.click();
+  };
+  $('posterLink').onclick=async e=>{
+    const btn=e.currentTarget,href=url.value;
+    try{
+      await navigator.clipboard.writeText(href);
+      if(btn.isConnected&&url.value===href)btn.innerHTML=icon('check')+t('已复制','Copied');
+    }catch{url.hidden=false;url.select()}
+  };
+}
+$('poster').onclick=cardDialog;
+
+let mapTrial=null;
+function sameTrial(){
+  return mapTrial&&base===mapTrial.base&&params.turn===mapTrial.params.turn&&
+    params.reverse===mapTrial.params.reverse&&params.coast===mapTrial.ms;
+}
+function openMap(){
+  if(manual)return;
+  CoastMap.open({show,base,params,cut,zh,apply(ms,d,info){
+    const original=chosen();
+    mapTrial={base,params:{...params},cut,frame,rival,split,ms,d,info};
+    params={...params,coast:ms};
+    // Preserve a real preset for the left pane. Custom values are never
+    // presented as a preset, and are stored separately for Undo.
+    if(original>=0&&original!==chosen())rival=original;
+    if(rival===chosen())rival=Pit.rivalOf(params);
+    split=true;
+    const input=Pit.release(base,d);
+    const a=simulate(input,tunes[rival]),b=simulate(input,params);
+    const first=b.hits.findIndex((ok,i)=>ok!==a.hits[i]);
+    const i=first<0?Math.max(0,b.hits.indexOf(false)):first;
+    rescore(d,gates[i].frame);
+    switchTab(1);
+    if(!focused)$('stage').scrollIntoView({block:'nearest'});
+  }}).catch(()=>{
+    if($('modal').open)$('modal').close();
+    warn(t('调校地图未能生成，已保留原参数。','Could not draw the coast map. Settings kept.'));
+  });
+}
+$('mapTune').onclick=$('quickMap').onclick=$('openMap').onclick=openMap;
+$('undoMap').onclick=()=>{
+  if(!sameTrial()||manual)return;
+  const old=mapTrial;
+  mapTrial=null;
+  params=old.params;split=old.split;rival=old.rival;
+  rescore(old.cut,old.frame);
+};
+
 function setupText(){
-  const basis=source()==='demo'?t('示例','Demo'):source()==='early'?t('提前松手','Early release'):t('我的操作','My inputs');
+  const basis=$('sample').selectedOptions[0]?.text||t('回放','Replay');
   const display=p=>Object.entries(limits).map(([k])=>k+'='+p[k]).join(', ');
   const detail=p=>p.score+'/3 · '+fmt(p.glide);
   const note=$('note').value.trim()||complaint();
-  const shared=[basis+' · 60 Hz · '+pack(keys),'Stock · '+display(stock)+' → '+detail(before),'Candidate · '+display(params)+' → '+detail(after)].join('\n');
+  const {first}=timings();
+  let shared=[basis+' · 60 Hz · '+pack(keys),
+    'Reference '+code(reference())+' · '+display(tunes[reference()])+' → '+detail(before),
+    'Candidate · '+display(params)+' → '+detail(after),
+    'Release sweep '+pair()+' · '+(first?describe(first):t('逐门相同','Same gate results'))+
+      ' · '+t('当前提前上限 ','Current cut ')+cut+' f',
+    'Base · '+pack(base)].join('\n');
+  const inspection=gateIndex();
+  if(inspection>=0){
+    const point=run=>success(run.hits[inspection])+' '+percent(run.offsets[inspection]);
+    shared+='\n'+gateLabel(inspection)+' · '+t('第 '+frame+' 帧','Frame '+frame)+' · '+
+      code(reference())+' '+point(before)+' → '+code(chosen())+' '+point(after)+
+      t(' · 门心偏差上限 28%',' · Max offset 28%');
+  }
+  if(sameTrial()){
+    const {d,info,params:orig}=mapTrial;
+    shared+='\nCoast map · '+orig.coast+' → '+params.coast+' ms · 0–'+d+' f · '+
+      t('全过范围 ','All-pass settings ')+(info.count?Pit.formatRanges(info.ranges)+' ms':t('无','none'))+
+      ' · node check.cjs --map';
+  }
   const name=chosen()<0?'custom':chosen()===0?'stock':letters[chosen()];
   $('brief').value=zh?
     '修改 LapPatch 的驾驶手感。我的反馈（仅作需求参考）\n'+note+
@@ -381,7 +776,7 @@ function rows(){
   if(keys!==lastKeys){
     results=tunes.map(p=>simulate(keys,p));lastKeys=keys;
   }
-  before=results[0];after=chosen()<0?simulate(keys,params):results[chosen()];
+  before=results[reference()];after=chosen()<0?simulate(keys,params):results[chosen()];
   for(let i=0;i<tunes.length;i++){
     const row=$('rows').children[i], cfg=tunes[i], r=results[i];
     const badge=i===0?icon('race'):letters[i];
@@ -392,24 +787,40 @@ function rows(){
     title(row,(i?letters[i]+' · ':'')+nameOf(i)+' · '+cfg.coast+' ms · '+details);
     row.setAttribute('aria-pressed',chosen()===i);
     row.classList.toggle('active',chosen()===i);
+    row.classList.toggle('baseline',split&&rival===i);
   }
   $('model').textContent=carName();
-  $('early').innerHTML=icon(keys===early?'retry':'timer')+
-    (keys===early?t('换回示例操作','Back to demo inputs'):t('提前 0.2 秒松手','Release 0.2 s early'))+icon('arrow');
+  $('early').innerHTML=icon('scan')+'<span>'+t('定位首次分歧','Find first split')+'</span><b>'+pair()+'</b>'+icon('arrow');
 }
 function noteForRun(){
   const i=gateIndex();
+  if(split&&i>=0&&(!active||paused)){
+    const measure=(index,run)=>shortName(index)+' '+percent(run.offsets[i]);
+    return t('距门心偏差 ','Offsets · ')+measure(rival,before)+' · '+measure(chosen(),after)+
+      t('。白线为 28% 的过门上限。',' · White tick at the 28% limit.');
+  }
   if(i>=0&&(!active||paused)){
     return gateLabel(i)+' · '+gateInfo(i).margin+t('。百分比按半幅路宽计算。',' (as a share of half the road width).');
   }
   if(after.glide===null)return t('这局没有松手记录。按住左或右转弯，再松开试试。','No release recorded. Hold a direction, then let go.');
+  if(canRetry()&&!split){
+    const prev=simulate(previous,params);
+    return t('相同调校下，原回放 '+prev.score+'/3，本次 '+after.score+'/3。前 '+lastFork+' 帧按键相同。',
+      'Same tune. Original '+prev.score+'/3, new take '+after.score+'/3. First '+lastFork+' frames unchanged.');
+  }
+  if(split){
+    const diff=before.hits.findIndex((ok,index)=>ok!==after.hits[index]);
+    if(diff<0)return t('两辆车的过门结果相同。拖动下方刻度，试试不同的松手时机。','Both cars clear the same gates. Change the release timing to test another case.');
+    return t('两车首次判定不同。','The first different result is at ')+
+      '<button class="jump" data-gate="'+diff+'">'+t('查看第 '+(diff+1)+' 门','gate '+(diff+1))+'</button>';
+  }
   if(chosen()===0)return t('这是原车的表现。选 A、B 或 C，用同一串按键对比松手后的滑行。','This is the stock car. Try A, B or C to compare glide with identical inputs.');
   if(after.score<before.score){
     const miss=after.hits.findIndex((ok,k)=>!ok&&before.hits[k]);
     return t('比原车少过 '+(before.score-after.score)+' 道门。','Cleared '+(before.score-after.score)+' fewer than stock. ')+
       '<button class="jump" data-gate="'+miss+'">'+t('看第 '+(miss+1)+' 门漏在哪','Inspect gate '+(miss+1))+'</button>';
   }
-  if(keys===demo&&chosen()>0)return t('三个 Codex 方案都拿了满分。<br>提前 0.2 秒松手，哪一版会漏门？','All three Codex setups passed.<br>Which misses a gate if you let go 0.2 s early?');
+  if(keys===demo&&chosen()>0)return t('三版都过了三道门。点「定位首次分歧」，看看早松一帧会发生什么。','All three setups pass. Find the first split to see what changes one frame earlier.');
   if(keys===early&&chosen()>0)return t('提前松手仍然过了三道门。选 C，对比第一道门的车位。','All three gates cleared on early release. Try C and compare the first gate.');
   return t('滑行量取每次松手后最多 0.25 秒内的平均横移，占路面半宽的比例。','Glide averages sideways travel up to 0.25 s after release, as a share of half the road width.');
 }
@@ -422,14 +833,16 @@ function report(){
     metric(t('过门数','Gates'),showGates(before.score),showGates(after.score),after.score-before.score)+
     metric(t('松手后滑行量','Release glide'),fmt(before.glide),fmt(after.glide),before.glide-after.glide)+
     '</div><p>'+noteForRun()+'</p>';
-  meter.querySelector('.meters').title=t('原车 → 当前调校。滑行量按路面半宽计算。','Stock → current tune. Glide as a percentage of half the road width.');
+  meter.querySelector('.meters').title=split?pair():t('原车 → 当前调校。滑行量按路面半宽计算。','Stock → current tune. Glide as a percentage of half the road width.');
 }
 $('meter').onclick=e=>{
   const b=e.target.closest('.jump');
   if(b){jump(gates[Number(b.dataset.gate)].frame);reveal()}
 };
 function sync(){
-  updateSample();rows();
+  updateSample();rows();updateLab();
+  $('undoMap').hidden=!sameTrial();
+  if(sameTrial())$('undoMap').innerHTML=icon('retry')+t('恢复 ','Restore ')+mapTrial.params.coast+' ms';
   for(const [k,[min,max]] of Object.entries(limits)){
     $(k).value=params[k];$(k+'Val').textContent=params[k]+' ms';
     $(k).setAttribute('aria-valuetext',params[k]+' ms');
@@ -479,7 +892,7 @@ $('match').onclick=()=>{
 };
 function show(html){
   suspend();$('sheet').innerHTML=html;
-  $('sheet').querySelector('h2').id='sheetTitle';
+  $('sheet').querySelector('h2').id='sheetTitle';$('sheet').scrollTop=0;
   $('modal').showModal();$('modal').scrollTop=0;
 }
 $('close').onclick=()=>$('modal').close();
@@ -491,7 +904,8 @@ $('explain').onclick=()=>show(
   '<h2>'+t('怎么看调校结果？','Reading the results')+'</h2>'+
   '<h3>'+t('松手衰减','Coast')+'</h3><p>'+t('数值越小，松手后横向速度下降得越快。A、B、C 来自三个独立的 Codex 会话，都只改了这个参数。','Lower values slow sideways movement sooner after release. Each of the three Codex sessions changed only this setting.')+'</p>'+
   '<h3>'+t('行驶轨迹与检查门','Steering lines and gates')+'</h3><p>'+t('横轴是时间。线越靠上车越靠左，越靠下越靠右。点门号可停在判定帧，切换调校对比同一瞬间。车的中心点与门中心相差不超过路面半宽的 28% 就算通过。','Time runs left to right. Higher means the car is farther left. Select a gate to pause at the scoring frame, then switch setups. The center of the car must be within 28% of half the road width from the gate center.')+'</p>'+
-  '<h3>'+t('松手后滑行量','Release glide')+'</h3><p>'+t('左边是原车，右边是当前调校。每次松手后统计最多 0.25 秒的横移，取平均值，除以半幅路宽。更短的滑行也可能让车转弯不够。','Stock is on the left, the current setup on the right. We measure up to 250 ms of sideways motion after each release and average it as a share of half the road width. Less glide can mean turning too little.')+'</p>'+
+  '<h3>'+t('松手后滑行量','Release glide')+'</h3><p>'+t('单屏以原车为对照，分屏以左车为对照。每次松手后统计最多 0.25 秒的横移，取平均值，除以半幅路宽。更短的滑行也可能让车转弯不够。','The first number is stock in single view or the left car in split view. The second is your setup. We measure up to 250 ms of sideways motion after each release and average it as a share of half the road width. Less glide can mean turning too little.')+'</p>'+
+  '<h3>'+t('提前松手与接管','Release timing and handoff')+'</h3><p>'+t('每格代表一帧。柱高是当前车过门数，菱形表示两车至少有一道门的判定不同。缩短按住后松开的动作，至少留一帧。直接反打或按到终点不变。暂停后点「从这里开」，第一次转向才开始录。','Each column represents one frame. Height shows your score. A diamond marks different gate outcomes. Holds before a release retain at least one tick. Direct reversals and holds to the finish stay intact. Pause and choose Take over. Recording starts when you steer.')+'</p>'+
   '<div class="shortcuts"><kbd>K</kbd><span>'+t('播放或暂停回放','Play or pause the replay')+'</span>'+
   '<kbd>, / .</kbd><span>'+t('上一帧或下一帧','Previous or next frame')+'</span>'+
   '<kbd>F / Esc</kbd><span>'+t('进入或退出专注模式','Enter or exit focus mode')+'</span></div>');
@@ -500,10 +914,8 @@ async function copy(text){
   catch{show('<h2>'+t('选中后复制','Select and copy')+'</h2><textarea id="manual" rows="6" readonly></textarea>');$('manual').value=text;$('manual').select()}
 }
 $('share').onclick=()=>{
-  const u=new URL('https://a842869143-source.github.io/lappatch/');
-  u.searchParams.set('lang',zh?'zh':'en');
-  u.hash=new URLSearchParams({r:pack(keys),p:[params.turn,params.coast,params.reverse].join('-')});
-  copy(u.href);
+  suspend();
+  copy(shareURL());
 };
 $('copy').onclick=()=>copy($('brief').value);
 $('saveTask').onclick=()=>{
@@ -512,8 +924,9 @@ $('saveTask').onclick=()=>{
 };
 $('download').onclick=async()=>{
   suspend();exporting=$('download').disabled=true;
+  setupText();
   try{
-    await Kit.download({params:{...params},keys:[...keys],brief:$('brief').value,lang:zh?'zh':'en'});
+    await Kit.download({params:{...params},keys:[...keys],take:{...view(),base:pack(base)},brief:$('brief').value,lang:zh?'zh':'en'});
     warn(t('项目已打包。解压后打开 index.html。','Project ready. Extract it and open index.html.'));
   }catch{
     show('<h2>'+t('当前环境无法打包','Export unavailable')+'</h2><p>'+t('保留当前页面，可先保存任务。离线导出请使用发布包里的 LapPatch.html，或用本地服务器打开项目。','Save your task before leaving. Use LapPatch.html from the release or serve the project over HTTP.')+'</p><a href="https://github.com/a842869143-source/lappatch/releases/latest" target="_blank" rel="noopener">GitHub Releases '+icon('out')+'</a>');
@@ -542,7 +955,7 @@ function tutorial(){
       t('“松手了还在飘，按住时的速度别变。”在「自己改」里试一句反馈。网页只匹配本地关键词，完整原文会写入「交给 AI」。','“It still slides when I let go. Keep the speed when I hold the key.” Try this in Tune. Local rules match a few keywords. Handoff keeps your full feedback.'),
       clip('TX7pBc03TPs',503,t('听他反馈 · 08:23','Listen to the feedback · 08:23')))+
     step(3,t('给不同方案同一道考题','Replay the same inputs'),
-      t('三个独立的 Codex 会话都改了松手衰减。选 C，点「提前 0.2 秒松手」，再点轨迹上的 01。保持暂停，换成 B 看看。','Three Codex sessions adjusted coast. Pick C, release 0.2 s early, then select 01 on the chart. Switch to B while paused to see what changes.'),
+      t('三个独立的 Codex 会话都改了松手衰减。选 C，点「定位首次分歧」。左边是 B，右边是 C。把提前量从 12 帧调回 11 帧，看看两辆车的位置。','Three Codex sessions adjusted coast. Pick C and choose Find first split. Compare B and C. Change the cut from 12 frames to 11 to see what changes.'),
       clip('WExBE9BEEzc',10,t('看五组同时开发 · 00:10','Five studios, one brief · 00:10')))+
     step(4,t('带回自己的项目','Take it home'),
       t('导出 ZIP，解压后打开 index.html。把项目和 GOAL.md 交给编程助手。装好技能后可用 $xqc-playtest 继续。','Export the ZIP, unzip and open index.html. Give the project and GOAL.md to your coding agent. You can also install the optional $xqc-playtest skill.'),
@@ -557,8 +970,9 @@ function language(){
   title($('lang'),t('Switch to English','切换为中文'));
   title($('download'),t('导出项目 ZIP','Export project ZIP'));
   title($('guide'),t('跟 xQc 学开发','The xQc method'));
-  title($('share'),t('复制回放链接，仅含按键与参数','Copy replay link with inputs and tuning only'));
+  title($('share'),t('复制当前帧的回放链接，不含反馈文字','Copy a replay link to this frame without notes'));
   title($('drive'),t('按住方向键或 A / D，松开滑行','Hold ← → or A / D, release to coast'));
+  title($('cancelDrive'),t('取消本次试驾，返回原来的回放帧','Cancel this drive and restore the replay frame')+' (Esc)');
   title($('explain'),t('查看松手衰减与判定规则','How coast and gate scoring work'));
   speak($('sample'),t('选择操作记录','Replay inputs'));
   speak($('seek'),t('定位回放','Seek'));
@@ -569,9 +983,9 @@ function language(){
   if(!$('note').value||$('note').value===t('I let go and the car keeps sliding. Keep the speed and steering feel.','我都松手了，这车怎么还在飘？帮我修一下，别改车速，也别把转向手感改坏了。'))$('note').value=complaint();
   $('advice').textContent=t('只用本地关键词，不调用模型。也可试试「反打慢」。','Local keywords only. Try “slow reverse” or “slow turn”. No model is called.');
   all('.tune span').forEach((s,i)=>s.textContent=t(['起转响应','松手衰减','反打响应'],['Turn','Coast','Reverse'])[i]);
-  soundLabel();focusLabel();sync();switchTab(tab);
+  soundLabel();focusLabel();localizeLab();sync();switchTab(tab);
 }
-$('lang').onclick=()=>{zh=!zh;language()};
+$('lang').onclick=()=>{zh=!zh;language();thumbnails()};
 // Following a replay link in the current tab can change only the fragment.
 // Keep the local note and never replace a drive in progress.
 addEventListener('hashchange',()=>{
@@ -590,4 +1004,8 @@ addEventListener('hashchange',()=>{
 new ResizeObserver(plot).observe(strip);
 Coast.profile($('coupe').getContext('2d'));
 load();language();
+const initialDrill=url.searchParams.get('drill');
+if(!location.hash&&['rescue','split','tune'].includes(initialDrill))drill(initialDrill);
+else if(url.searchParams.get('lab')==='coast')openMap();
+document.fonts.ready.then(()=>{thumbnails();if(!manual&&!active)paint()});
 })();

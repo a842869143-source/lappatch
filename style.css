@@ -196,9 +196,26 @@ textarea:focus-visible { outline-width: 1px; outline-offset: 0 }
 .tune input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--white); border: none }
 #brief { font: 13px/1.65 "Cascadia Mono", Consolas, "Microsoft Yahei", monospace; color: #d3d6e0; flex: 1 1 auto; min-height: 150px; margin-top: 13px }
 .skill { align-self: start; color: var(--accent); font-size: 13px; min-height: 30px }
-#driving { display: flex; flex: 1; justify-content: center; flex-direction: column; padding: 35px; align-items: center; text-align: center; gap: 17px }
-#driving svg { color: var(--accent); width: 55px; height: 55px; stroke-width: 1.15 }
-#driving p { max-width: 265px }
+#driving { display: flex; flex: 1; flex-direction: column; padding: 0 var(--edge) var(--edge); gap: var(--edge) }
+.driveTitle { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(116deg,#191f34 42%,#323f66); padding: var(--edge); margin-inline: calc(-1 * var(--edge)) }
+.driveTitle > svg { color: var(--accent); width: 48px; height: 48px; stroke-width: 1.25 }
+.driveTitle span { font-size: 13px; color: var(--ice) }
+.driveTitle h2 { font-size: clamp(18px,1.6vw,24px); margin-top: 4px }
+#liveGates { flex: 1; display: grid; grid-template-rows: auto repeat(3,minmax(46px,1fr)) }
+#liveGates > div { display: grid; align-items: center; grid-template-columns: .86fr 1fr 1fr 1fr; color: var(--muted); font-size: 13px; font-weight: 500; border-bottom: 1px solid var(--line); padding-inline: 9px }
+#liveGates > div:first-child { padding-bottom: 10px; font-size: 12px }
+#liveGates strong { font: italic 700 25px/1 var(--display); color: var(--white) }
+#liveGates .next { background: #688fc617; border-color: var(--ice); color: var(--ice) }
+#liveGates .next strong { color: var(--ice) }
+#liveGates b { display: flex; gap: 4px; align-items: center }
+#liveGates b svg { width: 14px; height: 14px }
+#liveGates .pass { color: var(--green) }
+#liveGates .miss { color: var(--red) }
+.driveHelp h3 { font-weight: 600; font-size: 15px }
+.driveHelp p { margin-top: 6px; text-wrap: pretty }
+#driving .driveHelp p:last-child { color: var(--muted); font-size: 12px }
+#cancelDrive { font-size: 13px; color: var(--second) }
+.transport:has(#cancelDrive:not([hidden])) #sound { margin-left: auto }
 #lessons { padding: 33px 0; margin-top: 36px; border-block: 1px solid #ffffff18; display: flex; gap: 30px; align-items: center; justify-content: space-between }
 #lessons h2 { font-size: clamp(21px,1.8vw,28px); font-weight: 650; letter-spacing: -.035em }
 #lessons p { color: var(--muted); max-width: 780px; margin-top: 7px; line-height: 1.8 }
@@ -234,7 +251,7 @@ body:has(dialog[open]), body.focused { overflow: hidden }
   .tune input:hover::-webkit-slider-thumb { box-shadow: 0 0 0 5px #ff815929 }
 }
 
-@media (min-width: 1550px) and (min-height: 930px) {
+@media (min-width: 1550px) and (min-height: 990px) {
   :root { --bar: 76px; --ctrl: 46px; --row: 60px; --plot: 110px }
   .plotheader h2, .choice, .tabs button { font-size: 15px }
   .legend, #status, .rowhead, .spec > span, .meters span { font-size: 13px }
@@ -473,6 +490,380 @@ kbd { justify-self: start; background: #292c35; box-shadow: 0 1px #393e4b; paddi
 @container (max-width: 425px) {
   #decision:not(.inspect) { left: 44% }
   .recording { left: 44%; font-size: 10px; gap: 5px; padding-inline: 7px }
+}
+/* Race desk. Warm bodywork, ice-blue reference, ivory timing marks. */
+:root {
+  --base: #0c101b;
+  --panel: #161d2d;
+  --raised: #252f42;
+  --line: #2d384c;
+  --accent: #ff875c;
+  --ice: #9ed7ff;
+  --green: #60e6c3;
+  --red: #ff947c;
+  --white: #f7f8fc;
+  --second: #ccd4e4;
+  --muted: #a7b4ca;
+  --r: 14px;
+}
+body { --glow: #933b201c; background: radial-gradient(ellipse 62% 420px at 19% 0, var(--glow), transparent), var(--base) }
+body.night { --glow: #504fcd2e }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+header { background: #0c101bd9; border-color: #ffffff12 }
+.word svg { width: 155px; height: 31px; color: #fffbef; stroke: none; display: block }
+#light { margin-right: auto; margin-left: 16px; color: #ccc5ff }
+.night #light { color: #ffd29a }
+.word { margin-right: 0 }
+#poster { margin-left: 10px; color: var(--white); padding-inline: 15px }
+#download { margin-left: 3px; background: #fff9eb }
+#stage { background: #252a43; box-shadow: 0 10px 44px #0002 }
+#stage::after { background: radial-gradient(ellipse 49% 33% at 0 108%,#090a18bf,transparent),linear-gradient(180deg,#0d101e94,transparent 21%,transparent 71%,#0b0c1866) }
+#track { text-shadow: 0 2px 7px #080b228c }
+#track svg { color: #ffc47b }
+.night #track div, .night #track svg { color: #d1dfff }
+#track h1 { font-size: clamp(28px,5.1cqw,57px) }
+#stage.duel::after { background: none }
+#stage.duel :is(.hud,#decision) { display: none }
+#stage.waiting #phase { background: var(--white); color: var(--base); text-shadow: none }
+.hud > span { filter: drop-shadow(0 2px 5px #10101b70) }
+#result { border: 1px solid #f5f5ff30; border-top: 3px solid var(--accent) }
+#decision.inspect { background: #0a1022f5; border: 1px solid #d1e5ff33 }
+.transport { margin-block: 13px; gap: 5px }
+.transport button { font-size: 14px }
+#play { box-shadow: inset 0 1px #ffd8b870, 0 4px 18px #ff704111 }
+#drive { background: #273047 }
+#speed { font: 700 italic 19px var(--display); width: 47px; color: var(--second); margin-left: 3px }
+#split { padding-inline: 10px; color: var(--second); font-size: 13px; gap: 6px }
+#split[aria-pressed=true] { background: #243d57; color: var(--ice); box-shadow: inset 0 0 0 1px #7dc6ff4d }
+.ghost, .rival { margin-left: auto }
+.rival { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--second); margin-right: 8px }
+.rival select { min-width: 62px; padding: 5px; border-radius: 7px; font-weight: 650; color: var(--ice); background: #233148 }
+.telemetry { padding-top: 9px; border-top-color: var(--line) }
+.plotheader { gap: 16px }
+.plotheader .sample { position: relative; inset: auto; height: 26px; background: var(--raised); order: 1 }
+.plotheader .sample svg:first-child { display: none }
+.plotheader #sample { padding-inline: 10px 25px; font-size: 12px }
+.plotheader .sample svg:last-child { right: 7px }
+#takeover { color: var(--ice); height: 26px; padding-inline: 8px; border-radius: 5px; gap: 5px; font-size: 12px; background: #9ed7ff14 }
+#takeover svg { width: 15px }
+#pins span { box-shadow: 0 0 0 2px var(--base); border-radius: 4px }
+#pins .hit span { background: #143d39 }
+#pins .miss span { background: #4e2932 }
+#pins .active span { color: var(--base); background: var(--white) }
+#pins .active.hit span { background: var(--green) }
+#pins .active.miss span { background: var(--red) }
+.plotheader:has(.sample) #status { display: none }
+.plotheader:has(.sample) .legend { margin-right: auto }
+.tracks { margin-top: 6px }
+.timingLab { margin-top: 14px; display: flex; align-items: center; gap: 18px; padding: 10px 13px 10px 16px; background: #151d2c; border-radius: 10px; border: 1px solid #93b5de1a }
+.releaseLabel { min-width: 99px; display: flex; flex-direction: column; gap: 1px }
+.releaseLabel > span { font-size: 13px; color: #f5f6fd; font-weight: 650 }
+#cutLabel { font: 600 12px/1.4 var(--digits); color: var(--muted) }
+.stepper { flex: 1; display: flex; gap: 9px; align-items: center }
+.timingLab button { color: var(--second); gap: 5px; padding-inline: 6px; height: 33px; font-size: 13px; border-radius: 7px }
+.timingLab svg { height: 17px; width: 17px }
+.stepper button { width: 33px; flex: none; color: #e5ebf9; background: var(--raised) }
+.histogram { position: relative; flex: 1; height: 41px }
+#bars { position: absolute; inset: 10px 0 3px; display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 1px solid #5665794d }
+#bars i { position: relative; width: 3.8%; border-radius: 3px 3px 0 0; background: #647491; height: var(--score); transition: height .15s,background .15s }
+#bars i.difference { background: var(--ice) }
+#bars i.difference::after { position: absolute; top: -8px; left: 50%; content: ""; background: var(--ice); width: 5px; height: 5px; transform: translateX(-50%) rotate(45deg) }
+#bars i.selected, #bars i.selected::after { background: var(--accent) }
+#bars i.selected::before { position: absolute; bottom: -5px; width: 100%; height: 2px; content: ""; background: var(--accent) }
+#cut { appearance: none; position: absolute; width: 100%; inset: 0; height: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y }
+#cut::-webkit-slider-thumb { appearance: none; width: 5.263%; height: 41px }
+#cut::-moz-range-thumb { width: 5.263%; height: 41px }
+.histogram:has(:focus-visible) { outline: 2px solid var(--ice); outline-offset: 2px }
+#probe { position: absolute; bottom: 100%; transform: translateX(-50%); border-radius: 6px; padding: 5px 9px; width: max-content; max-width: calc(100vw - 37px); background: #edf3fd; color: #0f1422; font-weight: 600; font-size: 12px; pointer-events: none; z-index: 4 }
+.garage { background: linear-gradient(135deg,#1a2234 0%,var(--panel) 55%); border: 1px solid #35446290; box-shadow: 0 8px 36px #0001 }
+.tabs { gap: 5px }
+.tabs button { height: 52px }
+.tabs .active::after { bottom: -1px; height: 3px; border-radius: 3px 3px 0 0 }
+.vehicle { min-height: 102px; margin: 0 calc(-1 * var(--edge)) 8px; padding-inline: var(--edge); background: linear-gradient(110deg,#192235 34%,#2d3e59 100%); border-bottom: 1px solid var(--line); overflow: hidden }
+.vehicle::before { content: ""; position: absolute; z-index: -2; inset: 0 0 0 38%; background: linear-gradient(114deg,transparent 0 20%,#859cff09 20% 25%,transparent 25% 27%,#98bdff0f 27% 48%,transparent 48% 52%,#d7e4ff0b 52% 57%,transparent 57%) }
+.vehicle::after { content: ""; position: absolute; inset: auto 0 0; z-index: -2; background: linear-gradient(10deg,#0d1321 0%,#0d1321bd 69%,transparent); height: 14% }
+.number { position: absolute; z-index: -2; right: 7%; top: -24%; font: italic 700 clamp(103px,10.3vw,153px)/1 var(--display); color: #9ccaff0d; -webkit-text-stroke: 1px #ecf4ff30; letter-spacing: -6px }
+#coupe { margin-top: 4%; width: 68%; margin-left: -4.5% }
+.night .vehicle { background: linear-gradient(118deg,#171f36 28%,#3f3867 97%) }
+.choice { background: none; border-radius: 7px; position: relative }
+.choice .setup i { color: #c1cce3 }
+.choice.active { background: #ff845414; box-shadow: inset 0 0 0 1px #ff875c77 }
+.choice.active i, .choice.active .setup { color: #ff956d }
+.choice.baseline { background: #5caff017; box-shadow: inset 0 0 0 1px #9ed7ff66 }
+.choice.baseline i,.choice.baseline .setup { color: var(--ice) }
+#early { display: flex; width: 100%; height: var(--ctrl); background: #f5ece0; color: #171927; font-weight: 650; gap: 8px; margin-top: 14px; padding-inline: 14px }
+#early b { margin-left: auto; font: italic 700 18px/1 var(--display); color: #3a3940 }
+#early svg:last-child { margin-left: 2px; color: inherit }
+.scanLine { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 5px }
+#scanNote { font-size: 12px; color: var(--muted); text-wrap: pretty }
+#quickMap { height: 26px; font-size: 12px; padding: 0; color: var(--ice); gap: 5px }
+#quickMap svg { width: 14px; height: 14px }
+#quickMap:hover, #openMap:hover { color: var(--white) }
+#meter { margin-top: 16px; padding-top: 15px }
+#meter p { margin-top: 10px }
+#duoScore { border-left: 3px solid var(--accent); background: #0c101b80; padding: 7px 10px; font-weight: 600; border-radius: 2px; margin-block: 4px; font-size: 13px }
+#duoScore.clear { color: var(--green); border-color: currentColor }
+#rounds { margin-top: 37px; border-top: 1px solid var(--line); padding-top: 24px }
+#rounds h2 { font-size: 18px; margin-bottom: 15px; line-height: 1.3; letter-spacing: -.025em }
+.drills { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--gap) }
+.drills button { height: 100%; justify-content: start; gap: clamp(10px,1.35vw,22px); padding: 0; min-width: 0; color: var(--white); background: #161d2c; text-align: left; border-radius: 10px; overflow: hidden; border: 1px solid #ffffff0a }
+.drills span { display: flex; flex-direction: column; gap: 6px; padding-block: 13px }
+.drills b { font-size: clamp(14px,1.14vw,19px); letter-spacing: -.025em; font-weight: 650 }
+.drills small { color: var(--muted); font-size: 12px }
+.drills canvas { width: 38%; max-width: 188px; height: 100%; object-fit: cover; clip-path: polygon(0 0,100% 0,88% 100%,0 100%) }
+.drills svg { margin-left: auto; margin-right: 18px; color: var(--muted); width: 17px; height: 17px }
+#lessons { margin-top: 17px; border-top: 0; padding-top: 20px }
+#lessons h2 { font-size: 20px }
+#lessons p { font-size: 13px }
+#modal:has(#print) { width: min(94%,620px,76dvh) }
+#sheet:has(#print) { --inset: 22px }
+#sheet:has(#print) h2 { margin-bottom: 12px }
+#sheet #print { display: block; width: 100%; height: auto; border-radius: 11px; border: 1px solid #354363 }
+.gateTabs, .shareActions { display: flex; gap: 10px }
+.gateTabs { margin: 10px 0 13px; background: #0e1423; border-radius: 8px; padding: 4px; gap: 2px }
+.gateTabs button { height: 33px; flex: 1; border-radius: 6px; color: var(--second) }
+.gateTabs [aria-pressed=true] { background: #354565; color: #fff }
+.shareActions button { flex: 1; font-size: 14px }
+#sheet #printText, #sheet .privacy { font-size: 13px; line-height: 1.5; text-align: center; margin: 11px 0 }
+#sheet .privacy { font-size: 12px; color: var(--muted); margin-bottom: 0 }
+#posterURL { display: block; width: 100%; padding: 6px; background: var(--base); margin-top: 8px; cursor: text }
+@media (hover:hover) {
+  #early:hover { background: #fff8ed }
+  #takeover:hover, #split:hover, #drive:hover, .stepper button:hover, #restore:hover { background: #394963; color: white }
+  .drills button:hover { background: #202b40; border-color: #5d7094 }
+  .drills button:hover svg { color: var(--accent) }
+}
+@media (min-width: 950px) and (max-height: 990px) {
+  :root { --width: min(92%,clamp(940px,264dvh - 988px,1520px)) }
+}
+@media (min-width: 950px) and (max-width: 1299px), (min-width:950px) and (max-height:860px) {
+  :root { --gap: 19px; --bar: 59px; --ctrl: 39px; --edge: 18px; --plot: 78px; --row: 43px; --width: min(94%,clamp(940px,263dvh - 859px,1520px)) }
+  .tabs button { height: 47px; font-size: 13px }
+  .vehicle { min-height: 85px; max-height: 116px; margin-bottom: 6px }
+  #meter { margin-top: 12px; padding-top: 13px }
+  #meter p { min-height: 2.95em; font-size: 12px; margin-top: 8px }
+  .transport { margin: 10px 0 }
+  .timingLab { margin-top: 10px; padding: 6px 12px; gap: 12px }
+  .telemetry { padding-top: 7px }
+  .plotheader { min-height: 26px }
+  .drills svg { margin-right: 10px }
+  #early { margin-top: 10px }
+  #play { min-width: 106px }
+  #play, #drive { padding-inline: 14px }
+}
+@media (min-width: 950px) and (max-width: 1120px), (min-width: 950px) and (max-height: 725px) {
+  :root { --bar: 50px; --ctrl: 36px; --edge: 14px; --row: 38px; --plot: 69px; --gap: 14px }
+  .vehicle { min-height: 66px; max-height: 91px }
+  #meter { padding-top: 10px; margin-top: 9px }
+  #early { margin-top: 8px }
+  .tabs button { height: 42px }
+  .drills span { gap: 3px }
+  .drills svg { display: none }
+  .drills canvas { width: 36% }
+  .plotheader { gap: 10px }
+  .transport { gap: 3px }
+  .ghost, .rival { font-size: 12px; padding-right: 2px }
+  #play, #drive { padding-inline: 10px }
+  #speed { width: 38px }
+  .transport button { font-size: 13px }
+}
+@media (min-width:950px) and (max-height:725px) {
+  :root { --width: min(94%,max(894px,262dvh - 776px)) }
+}
+@media (min-width:950px) and (max-height:650px) {
+  :root { --width: min(94%,max(869px,260dvh - 763px)); --bar: 45px; --gap: 11px }
+  .timingLab { margin-top: 6px; padding-block: 3px }
+  .transport { margin: 7px 0 }
+  .telemetry { padding-top: 5px }
+}
+@media (max-width: 949px) {
+  .timingLab { margin-top: 13px; gap: 12px; padding: 8px 12px }
+  .vehicle { margin-bottom: 6px; min-height: 86px }
+  .number { right: 7%; top: -12%; font-size: 111px }
+  #coupe { width: min(64%,255px); margin-left: auto; margin-right: -1% }
+  #light { margin-left: 6px }
+  nav button, nav a { padding-inline: 7px }
+  .word svg { width: 133px }
+  .drills { grid-template-columns: 1fr; gap: 10px }
+  .drills button { gap: 16px; height: 85px }
+  .drills canvas { width: auto; max-width: 42% }
+  .drills span { gap: 4px }
+  #rounds { margin-top: 26px; padding-top: 19px }
+  #rounds h2 { font-size: 17px; margin-bottom: 12px }
+  #lessons { margin-top: 9px }
+  #meter { padding-top: 13px; margin-top: 13px }
+}
+@media (max-width: 770px), (max-height:530px) and (orientation:landscape) {
+  #light span, #guide span { display: none }
+  #poster { margin-left: 3px }
+  .transport { gap: 3px }
+  .transport button { font-size: 13px }
+  #play, #drive, #split { padding-inline: 10px }
+  #play { min-width: 92px; margin-right: 2px }
+  #speed { width: 37px; font-size: 17px; margin-left: 0 }
+  .ghost { padding-right: 2px; flex-direction: column; justify-content: center; gap: 5px; line-height: 1; font-size: 11px }
+  .rival { gap: 4px; margin-right: 1px }
+  .rival select { min-width: 44px }
+  #guide::after { display: none }
+  .plotheader { gap: 10px }
+  .tabs button { height: 46px }
+}
+@media (max-width:620px), (max-width:949px) and (max-height:530px) and (orientation:landscape) {
+  .word svg { width: 115px; height: 26px }
+  #light { margin-right: 0; margin-left: auto }
+  nav { gap: 1px }
+  #light, #guide, nav .gh, #lang, #poster { min-width: 34px; padding: 0 }
+  #poster { background: none; box-shadow: none; margin: 0; color: var(--accent) }
+  #poster span { display: none }
+  #poster svg { width: 20px; height: 20px }
+  .transport { margin: 9px 0; font-size: 12px; gap: 2px }
+  .transport .icon, #split { width: 34px; padding: 0 }
+  .transport #speed { width: 34px; margin: 0; font-size: 16px }
+  #split span, .rival span { display: none }
+  #split svg { width: 17px }
+  #play, #drive { padding: 0 8px; font-size: 12px; gap: 4px; border-radius: 7px }
+  #cancelDrive, #pauseDrive { font-size: 12px; gap: 4px; padding: 0 6px }
+  #cancelDrive svg,#pauseDrive svg { width: 15px; height: 15px }
+  #play { min-width: 82px; margin: 0 }
+  .rival select { padding: 4px 2px; min-width: 43px; max-width: 58px; font-size: 12px }
+  .ghost { font-size: 10px; gap: 4px; padding: 0 2px }
+  .plotheader { gap: 10px; min-height: 22px }
+  .plotheader:has(#takeover:not([hidden])) #status { display: none }
+  #takeover { margin-left: auto; height: 24px; font-size: 11px; padding-inline: 6px }
+  .plotheader:has(.sample) h2 { display: none }
+  .plotheader .sample { margin: 0; height: 24px }
+  .plotheader #sample { font-size: 11px; padding-inline: 7px 21px }
+  #track h1 { font-size: clamp(20px,6.4cqw,35px) }
+  .timingLab { gap: 7px; margin-top: 10px; padding: 6px 8px; border-radius: 9px }
+  .timingLab button { height: 31px; padding: 0 }
+  .stepper { gap: 5px }
+  .stepper button { width: 28px }
+  .histogram { height: 33px }
+  #bars { inset-block: 8px 3px }
+  #bars i { border-radius: 2px 2px 0 0 }
+  .releaseLabel { min-width: 76px }
+  .releaseLabel > span { font-size: 12px }
+  #cutLabel { font-size: 10.5px; letter-spacing: -.25px }
+  #restore { width: 26px }
+  #restore span { display: none }
+  #probe { font-size: 11px }
+  #early { margin-top: 10px }
+  #scanNote { font-size: 11px }
+  #quickMap { font-size: 11px; height: 30px }
+  .vehicle { min-height: 78px }
+  #sheet:has(#print) { --inset: 13px }
+  #sheet #printText { font-size: 12px }
+  .shareActions { gap: 6px }
+  .shareActions button { padding: 0 9px; font-size: 13px }
+  #rounds { margin-top: 19px }
+  .drills button { height: 73px; gap: 10px }
+  .drills svg { margin-right: 12px }
+  .drills small { font-size: 11px }
+}
+@media (max-width:415px) {
+  #poster, #guide, nav .gh, #light, #lang { min-width: 32px }
+  #download { padding-inline: 7px; gap: 4px }
+  #download svg { display: none }
+  .word svg { width: 105px }
+  #drive svg { display: none }
+  #drive, #play { padding-inline: 7px }
+  #play { min-width: 79px }
+  .transport .icon, #split { width: 30px }
+  .transport #speed { width: 32px }
+  .rival select { min-width: 39px; max-width: 48px }
+  .rival { font-size: 11px }
+  #stage.manual #phase { padding-inline: 6px; font-size: 10px }
+}
+@media (max-width:358px) {
+  .word svg { width: 92px }
+  nav .gh { display: none }
+  .transport .icon, #split { width: 28px }
+  #play svg { display: none }
+  #play { min-width: 64px }
+  .transport { gap: 1px }
+  .plotheader { gap: 7px }
+  .drills button { gap: 7px }
+  .drills small { font-size: 10px }
+  .drills svg { width: 14px; margin-right: 8px }
+}
+@media (max-width:949px) and (max-height:530px) and (orientation:landscape) {
+  .timingLab { width: min(100%,(100dvh - 112px)*16/9) }
+  .player .transport #play,.player .transport #drive { padding: 0 7px }
+  #light { margin-left: auto }
+}
+.focused .timingLab { display: none }
+.focused .transport { margin-bottom: 0 }
+@media (max-height:600px) { #modal:has(#print) { width: min(90%,488px) } }
+
+/* Every horizontal pixel in the source matrix is one integer coast setting. */
+.roundHead, .mapActions, .atlasMeta, .mapFoot { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.roundHead { margin-bottom: 14px }
+#rounds .roundHead h2 { margin-bottom: 0 }
+#openMap { color: var(--ice); height: 33px; font-size: 13px }
+#openMap svg, #mapTune svg, #undoMap svg { height: 16px; width: 16px }
+.mapActions { margin-top: 8px }
+.mapActions button { height: 36px; font-size: 13px; padding: 0 11px; gap: 7px }
+#mapTune { flex: 1; color: var(--ice) }
+#undoMap { color: var(--second) }
+#modal:has(#atlas) { width: min(94%,806px); max-height: 94dvh }
+#sheet:has(#atlas) { --inset: clamp(12px,3.1vw,27px); max-height: calc(94dvh - 2px) }
+#sheet:has(#atlas) h2 { margin-bottom: 12px; z-index: 2 }
+.atlasMeta { flex-wrap: wrap; color: var(--second); font-size: 13px; gap: 5px }
+.atlasMeta div, .atlasMeta div span { display: flex; align-items: center; gap: 5px; font: 600 13px/1.5 var(--digits) }
+.atlasMeta div { gap: 12px }
+.atlasMeta i { display: block; width: 10px; height: 10px; border-radius: 2px }
+.mapArea { position: relative; margin: 16px 2px 34px 48px }
+.mapArea::after { pointer-events: none; content: ""; position: absolute; inset: 0; background-image: linear-gradient(#122b4880 1px,transparent 1px), linear-gradient(to right,#0c142420 1px,transparent 1px); background-size: 100% calc(100% / 19),calc(100% / 12.42) 100% }
+#field { width: 100%; display: block; height: clamp(148px,23dvh,243px); touch-action: none; cursor: crosshair; border-radius: 4px; image-rendering: pixelated }
+.mapY span, .mapX span { position: absolute; white-space: nowrap; font-size: 11px; font-weight: 550; color: var(--muted); pointer-events: none }
+.mapY span { right: calc(100% + 10px); transform: translateY(-50%) }
+.mapX span { top: calc(100% + 5px); transform: translateX(-50%) }
+.mapX span:first-child { transform: none }
+.mapX span:last-child { transform: translateX(-100%) }
+.mapAim { position: absolute; pointer-events: none; inset: 0; z-index: 1 }
+.mapAim::before { position: absolute; content: ""; background: #0b102678; inset: calc(var(--y) + 2.63158%) 0 0 }
+.mapAim b { position: absolute; width: 2px; background: #fff; height: 100%; left: var(--x); box-shadow: 0 0 3px #040c26; transform: translateX(-50%) }
+.mapAim i { position: absolute; width: 100%; height: 5.26316%; top: var(--y); transform: translateY(-50%); border-block: 1.5px solid white; box-shadow: 0 0 5px #0f1336 }
+.mapAim em { position: absolute; width: 14px; height: 14px; border: 3px solid #fff; outline: 2px solid #091735; top: var(--y); left: var(--x); transform: translate(-50%,-50%); border-radius: 50%; background: #18233a }
+.mapKnobs { display: grid; grid-template-columns: 1fr 1fr; gap: 38px }
+.mapKnobs label { display: grid; grid-template-columns: 1fr auto; align-items: center; font-size: 13px; font-weight: 550; color: var(--second) }
+.mapKnobs input { grid-column: 1/-1; width: 100%; min-width: 0; height: 28px; cursor: pointer; appearance: none; background: linear-gradient(90deg,var(--accent) var(--fill),#414d67 var(--fill)) center/100% 4px no-repeat }
+.mapKnobs input::-webkit-slider-thumb { width: 15px; height: 15px; border-radius: 50%; appearance: none; background: var(--white); box-shadow: 0 1px 6px #0006 }
+.mapKnobs input::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; border: none; background: var(--white) }
+.mapKnobs output { color: var(--accent); font-size: 15px; font-weight: 650 }
+.mapReport { margin: 11px 0 15px; padding: 12px 16px; background: #0f1525; border-left: 3px solid var(--ice); border-radius: 3px 9px 9px 3px; font-size: 13px; color: var(--second) }
+#mapRange { display: block; font-size: 23px; font-weight: 650; color: var(--white); margin: 3px 0; max-height: 15dvh; overflow: auto; overflow-wrap: anywhere }
+#mapVerdict { color: #ffb199 }
+#mapVerdict.perfect { color: var(--green) }
+#mapCost { margin-top: 4px; font-variant-numeric: tabular-nums; text-wrap: pretty }
+#atlas[aria-busy=true] .mapReport { min-height: 121px }
+.mapFoot { justify-content: flex-end }
+.mapFoot button { height: 39px; font-size: 14px; min-width: 155px }
+#sheet #mapHelp { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55 }
+@media (max-height:740px) {
+  #sheet:has(#atlas) { padding-bottom: 14px }
+  #sheet:has(#atlas) h2 { padding-block: 14px; margin-bottom: 9px; font-size: 20px }
+  .mapReport { margin-block: 6px 10px; padding-block: 8px }
+  #sheet #mapHelp { margin-top: 8px }
+}
+@media (max-width:580px) {
+  .atlasMeta, .atlasMeta div span, .mapReport { font-size: 12px }
+  .mapArea { margin-left: 37px; margin-top: 10px }
+  .mapY span, .mapX span { font-size: 10px }
+  .mapY span { right: calc(100% + 6px) }
+  .mapKnobs { gap: 15px }
+  .mapKnobs label { display: flex; flex-direction: column; align-items: flex-start; font-size: 12px }
+  .mapKnobs input { height: 32px }
+  #mapRange { font-size: 20px }
+  .mapReport { padding: 9px 10px }
+  .mapFoot button { flex: 1; min-width: 0; padding: 0 3px; font-size: 13px }
+  #sheet #mapHelp { font-size: 11px }
+  #mapTune, #undoMap { padding: 0 6px; font-size: 12px }
+}
+@media (max-width:360px) {
+  .mapX span:nth-child(2) { display: none }
+  .mapFoot { gap: 5px }
+  .mapFoot button { font-size: 11px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::after, *::before { animation: none !important; transition: none !important }

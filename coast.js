@@ -185,6 +185,106 @@
   }
 
   // A frond is a bowed central ridge with individual split leaves.
+  // A second print of the same course. Only the distant skyline is baked.
+  // Moving lamp pools and reflections use the road projection at this tick.
+  function moonBay(c) {
+    c.translate(96,0);
+    box(c,-96,0,W+192,H,wash(c,0,256,'#122055',[.44,'#4941a2'],[.76,'#ab61ab'],'#ffae8c'));
+    glow(c,370,110,346,'#8669ff84');
+    for(let j=0;j<242;j++) {
+      const x=rand(j+542)*1490-95, y=rand(j+70)*204;
+      const r=rand(j+23)**4*1.45+.35;
+      oval(c,x,y,r,r,j%4?'#deeaffb0':'#fff3cf');
+      if(j%23===1){
+        path(c,[x,y-6,x-.9,y-.8,x-5,y,x-1,y+.8,x,y+6,x+1,y+1,x+5,y,x+1,y-.7],'#ffffff');
+        glow(c,x,y,20,'#b9bbff88');
+      }
+    }
+    const moon=368;
+    glow(c,moon,132,170,'#919cffcd');
+    glow(c,moon,132,100,'#deffffb3');
+    oval(c,moon,132,65,65,wash(c,64,210,'#fffce0','#ebecff','#a9bcff'));
+    for (const [x,y,r] of [[321,114,10],[340,144,18],[369,172,8],[377,168,5],[336,123,7],[391,110,8],[400,117,9],[401,134,5],[415,127,3],[355,79,6]]) {
+      oval(c,x,y,r,r*.9,'#97abf733');
+    }
+    for (const [x,y,w,h] of [[-31,73,312,12],[41,156,390,22],[428,118,240,10],[547,93,213,16],[374,174,320,12],[878,42,317,20]]) {
+      cloud(c,x,y,w,h,'#c5aeef8c','#7061c978');
+    }
+    // A headland at each side of the bay, with a cable bridge in perspective.
+    path(c,[-96,96,-38,116,12,107,99,156,151,135,214,180,246,176,293,201,355,245,-96,249],'#493d85');
+    path(c,[412,245,497,191,552,202,644,118,685,134,738,107,811,161,915,72,1129,97,1418,25,1418,254],'#523d82');
+    path(c,[523,245,629,178,673,181,738,136,771,163,846,111,897,178,1400,37,1400,258],'#332f6f');
+    path(c,[-96,113,54,182,108,198,137,189,183,219,284,245,-96,248],'#252957');
+    box(c,-96,HORIZON,W+192,H-HORIZON,wash(c,HORIZON,616,'#8273c6',[.08,'#3e60b4'],[.35,'#1b438a'],'#121638'));
+    box(c,184,245,367,375,gradient(c,185,0,550,0,'#9ffbff00','#bbe1ff85','#9ffbff00'));
+    for(let j=0;j<123;j++){
+      const x=j*7-96, w=5+rand(180+j)*22, h=7+(rand(j+45)**2)*min(75,abs(x-375)*.27);
+      const y=HORIZON-h;
+      if(x>302&&x<448)continue;
+      box(c,x,y,w,h,'#22275c');
+      if(j%4===0)box(c,x+w*.4,y-6,1,6,'#201642');
+      for(let k=0;k<h-5;k+=5){
+        for(let s=1;s<w-4;s+=5)if(rand(s*j*7+k*13)>.56){
+          box(c,x+s+1,y+k+3,2.7,1.9,j%3?'#ffc79a':'#87e7ff');
+        }
+      }
+      if(j%4===1)glow(c,x,244,15,'#ff9e5988');
+    }
+    for(let j=0;j<1570;j++){
+      const d=rand(j+22),x=rand(j+30)*968-142,y=247+304*d*d;
+      const lit=abs(x-moon)<rand(j+20)*121*(1.1-d*.7);
+      box(c,x,y,(3+rand(j+62)*69*d)*(lit?.68:1),1+d*1.7,lit?'#daffffbf':j%5===1?'#c49aff7a':'#70cfff5e');
+    }
+    for(const [x,y,s] of [[168,306,1.17],[252,275,.57],[476,264,.38]]){
+      c.save();c.translate(x,y);c.scale(s,s);
+      path(c,[-26,-9,19,-9,11,-1,-16,-1],'#10183c');
+      path(c,[0,-53,0,-14,20,-12],'#f1cdaf');path(c,[-3,-47,-21,-14,-3,-14],'#9996eb');
+      box(c,-17,-10,23,2,'#ffe293');glow(c,1,-46,11,'#ffd399d9');
+      path(c,[-13,0,12,0,36,4,-11,3],'#ab94de');
+      c.restore();
+    }
+    path(c,[437,276,490,252,547,248,614,215,676,210,714,176,774,184,912,123,1410,41,1410,376,612,339],'#21295c');
+    path(c,[490,307,636,267,700,240,755,224,799,199,1091,112,1410,72,1410,527,706,321],'#101c42');
+    path(c,[474,258,544,245,668,204,696,201,711,184,775,183,714,192,696,204,551,250],'#cf96d4');
+    c.save();c.translate(756,191);
+    path(c,[-15,0,-9,-65,7,-65,16,0],'#d7c9e8');
+    path(c,[0,-65,7,-65,16,0,5,0],'#574781');
+    box(c,-10,-47,20,12,'#fc5b76');box(c,-12,-65,24,5,'#27315e');
+    box(c,-7,-80,14,15,'#fff4bb');path(c,[-15,-80,0,-92,15,-80],'#ff6a77');
+    box(c,20,-13,35,16,'#191d4b');box(c,24,-8,7,6,'#ffe780');
+    glow(c,0,-72,44,'#ffe5a9ed');glow(c,0,-72,17,'#ffffec');
+    c.restore();
+    for(let i=0;i<73;i++){
+      const x=541+rand(i+78)*294,y=263-(x-548)*.256-rand(i)*8;
+      box(c,x,y,3.3,2.4,i%3?'#ffba89':'#d2e8ff');
+    }
+  }
+
+  function afterDark(c,t,project,offset) {
+    // Indigo shade on lit props, repeating marker lights and the car's lamps.
+    box(c,0,0,W,H,wash(c,0,H,'#0c154300',[.36,'#11134113'],[.64,'#1623523b'],'#090f3088'));
+    for(let i=floor((t+148)/18);i>=floor((t-7)/18);i--){
+      const p=project(i*18-t);
+      for(const side of [-1,1]) {
+        const x=p.x+p.w*1.165*side, y=p.y-p.s*34;
+        const color=side<0?'#61e4ff':'#ff80ad';
+        glow(c,x,y,p.s*34,color+'af');
+        box(c,x-p.s*10,y,20*p.s,5*p.s,'#fff4cd');
+        path(c,[x-p.s*4,p.y,x+p.s*5,p.y,x+side*48*p.s,p.y+117*p.s],color+'5c');
+      }
+    }
+    const p=project(0), x=p.x+offset*p.w;
+    const end=project(62);
+    path(c,[x-142,p.y,x+142,p.y,end.x+end.w*offset+172,end.y,end.x+end.w*offset-172,end.y],
+      wash(c,end.y,p.y,'#dff3ff00','#b4d9ff4d','#ffefc120'));
+    for(const side of [-1,1]){
+      const x1=x+side*91;
+      path(c,[x1-21,p.y-3,x1+21,p.y-3,x1+side*56+31,725,x1+side*56-31,725],
+        wash(c,p.y,717,'#ff3c6785','#ff405500'));
+      glow(c,x1,p.y-4,62,'#ff285554');
+    }
+  }
+
   function palm(c) {
     c.translate(236,603);
     path(c,[-22,5,-10,-127,12,-266,42,-383,70,-479,84,-471,56,-382,28,-246,20,-112,22,6],
@@ -482,7 +582,7 @@
     return project;
   }
 
-  function roadway(c,t,project) {
+  function roadway(c,t,project,night) {
     const near=LENS*RISE/(H+4-HORIZON)-LENS;
     const road=[project(700)];
     for(let i=0; i<=64;i++){
@@ -518,12 +618,17 @@
       '#c65a46');
     path(c,[1125,163,1162,65,1267,-20,1278,-11,1177,81,1170,118],'#ff9c45');
 
+    if(night){
+      // Clip the tint to the cliff profile so it never dims the stars.
+      path(c,[828,240,900,164,944,154,981,97,1011,89,1030,43,1092,33,1139,-5,1300,-5,1300,736,880,720,776,253],wash(c,0,H,'#20194cce','#202464d6','#0e103bd9'));
+      path(c,[916,168,967,117,998,90,1052,41,1118,23,1056,54,999,98,974,121],'#e480b4');
+    }
     portal(c,road[0]);
     // Road shoulder and edge paint.
     strip(-1.58,1.30,wash(c,260,605,'#ffb867','#ffb456','#e86731','#8b453e'));
     strip(-1.195,-1.127,'#ffd37a');
     strip(1.126,1.35,wash(c,260,H,'#ffbe68','#a7624a','#482438'));
-    strip(-1.04,1.04,wash(c,255,HORIZON+RISE*1.4,'#8d7888',[.22,'#646984'],[.57,'#464d70'],'#282f49'));
+    strip(-1.04,1.04,night?wash(c,254,H,'#83699f','#35457a','#162653','#101637'):wash(c,255,HORIZON+RISE*1.4,'#8d7888',[.22,'#646984'],[.57,'#464d70'],'#282f49'));
     strip(-1.025,-.45,gradient(c,76,0,632,6,'#ff894524','#ffa16057','#ffbc7800'));
     strip(.47,1,gradient(c,866,0,1220,0,'#38275001','#221e4785'));
     for(let side of [-1,1]){
@@ -702,6 +807,21 @@
     c.restore();
   }
 
+  // Tint transparent roadside sprites once per size. Keep the amber edge
+  // light on the upper leaves without adding a filter to every frame.
+  function nightArt(c,art) {
+    const shade=(images,top,bottom)=>images.map(source=>paint(c,source.width,source.height,g=>{
+      const w=source.width,h=source.height;
+      g.drawImage(source,0,0);
+      g.globalCompositeOperation='source-atop';
+      box(g,0,0,w,h,wash(g,0,h,top,bottom));
+    },1));
+    return {
+      palms:shade(art.palms,'#2338774d','#1616489e'),
+      bushes:shade(art.bushes,'#2f458c66','#071439b5'),
+      stones:shade(art.stones,'#493b908f','#0c1648d9')
+    };
+  }
   let surfaces;
   function draw(ctx,state,options={}) {
     const c=ctx;
@@ -726,11 +846,27 @@
     c.setTransform(c.canvas.width/W,0,0,c.canvas.height/H,0,0);
     c.globalAlpha=1;
     c.globalCompositeOperation='source-over';
-    c.drawImage(surfaces.scenery,-96-state.x*20+32*sin(t/91),0,W+192,H);
-    glitter(c,t);
-    roadway(c,t,project);
-    roadside(c,t,project,surfaces,options,state);
+    if(options.pane!=null){
+      // In split view pan with the axle. Leave space toward the nearest gate.
+      const shift=clamp(state.x*238,-256,256);
+      c.translate((options.pane ? 320 : -320)-shift,0);
+    }
+    const dx=-state.x*20+32*sin(t/91);
+    if(options.night){
+      surfaces.night??=paint(c,W+192,H,moonBay,1.25);
+      c.drawImage(surfaces.night,-96+dx,0,W+192,H);
+      const y=119+sin(t/63)*39;
+      path(c,[756+dx,119,410+dx,y-27,410+dx,y+27],
+        gradient(c,410+dx,0,756+dx,0,'#feffc500','#fff6cc78'));
+    }else{
+      c.drawImage(surfaces.scenery,-96+dx,0,W+192,H);
+      glitter(c,t);
+    }
+    roadway(c,t,project,options.night);
+    if(options.night)surfaces.shaded??=nightArt(c,surfaces);
+    roadside(c,t,project,options.night?surfaces.shaded:surfaces,options,state);
     barriers(c,t,project);
+    if(options.night)afterDark(c,t,project,state.x);
     const gates=options.gates||defaultGates, radius=options.radius??.28;
     for(let i=gates.length-1;i>=0;i--){
       const obj=gates[i],d=obj.frame-t;
@@ -742,6 +878,10 @@
     }
     if(Number.isFinite(options.ghostX))driver(c,project(0),state,surfaces,options.ghostX);
     driver(c,project(0),state,surfaces);
+    if(options.night){
+      const p=project(0);
+      for(const side of [-1,1])glow(c,p.x+p.w*state.x+side*91,p.y-62,40,'#ff355d99');
+    }
     // A short center marker distinguishes the scored axle point from the art.
     gates.forEach((obj,i)=>{
       const delta=t-obj.frame;

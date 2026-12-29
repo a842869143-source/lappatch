@@ -1,7 +1,7 @@
 // Used both in the browser and by node build.cjs. All project files are UTF-8.
 (function () {
   'use strict';
-  const files = ['index.html', 'style.css', 'physics.js', 'coast.js', 'garage.js',
+  const files = ['index.html', 'style.css', 'physics.js', 'pit.js', 'coast.js', 'broadcast.js', 'coast-map.js', 'garage.js',
     'kit.js', 'app.js', 'LICENSE', 'check.cjs', 'GOAL.md'];
   const encoder = new TextEncoder();
 
@@ -72,7 +72,7 @@
     return warning + '\n\n' + fence + 'text\n' + brief + '\n' + fence + '\n';
   }
 
-  async function download({ params, keys, brief, lang }) {
+  async function download({ params, keys, brief, lang, take }) {
     const lap = globalThis.Lap;
     if (!lap.valid(params) || !Array.isArray(keys) || keys.length !== lap.total ||
         !Array.from(keys).every(key => [-1, 0, 1].includes(key)) ||
@@ -80,9 +80,10 @@
     // Snapshot before any network activity. Only validated numbers, keys and language enter JS.
     const { turn, coast, reverse } = params;
     const garage = { params: { turn, coast, reverse }, run: lap.pack(keys), lang };
+    if (take) garage.take = globalThis.Pit.snapshot(keys,params,take);
     const project = await sources();
     const tip = lang === 'zh'
-      ? '离线再次导出时，点「分享这局」，把链接中从 ?lang= 开始的部分接到本地 LapPatch.html 地址后，刷新再导出。反馈请另存。'
+      ? '离线再次导出时，点「复制回放链接」，把链接中从 ?lang= 开始的部分接到本地 LapPatch.html 地址后，刷新再导出。反馈请另存。'
       : 'To export offline again, use Share. Append the link from ?lang= onwards to your local LapPatch.html URL, reload and export. Save feedback separately.';
     project['garage.js'] = '// ' + tip + '\nglobalThis.Garage = ' + JSON.stringify(garage, null, 2) + ';\n';
     project['GOAL.md'] = goal(brief, lang);

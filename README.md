@@ -10,7 +10,7 @@
 </p>
 
 <h3 align="center">跟 xQc 学做游戏</h3>
-<p align="center">用 8 秒回放，测出 AI 改了什么。</p>
+<p align="center">开 8 秒，试出 AI 改车的得失。</p>
 
 <p align="center">
   <a href="https://a842869143-source.github.io/lappatch/?lang=zh"><img src="docs/showcase/drive-zh.svg" alt="在线试驾" width="114"></a>&nbsp;
@@ -18,20 +18,18 @@
 </p>
 
 <p align="center">
-  <a href="README.en.md">English</a> &nbsp;·&nbsp; <a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示</a> &nbsp;·&nbsp; <a href="METHOD.md">实测方法</a>
+  <a href="README.en.md">English</a> &nbsp;·&nbsp; <a href="https://a842869143-source.github.io/lappatch/?lang=zh&amp;lab=coast">调校地图</a> &nbsp;·&nbsp; <a href="https://www.bilibili.com/video/BV1x3UszQE9f/">72 秒演示</a>
 </p>
 
 ## 早一帧，漏两道门
 
 > 我都松手了，这车怎么还在飘？……别改车速，也别把转向手感改坏了。
 
-三个 Codex 会话都改了松手衰减。[提前 11 帧松手](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L16.N95.R42.N90.L42.N160&p=165-65-220)，三版都过了三道门。[提前 12 帧松手](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)，C 只过了中间那道。
+三个 Codex 会话各改一版。每次松手都[提前 11 帧](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L27.N84.R53.N79.L53.N149&p=165-65-220&cut=11&vs=B&f=116&night=1)，三版都得满分。再早一帧，C 只过第二门。
 
-[![提前 12 帧松手，第一道门。B 偏右 26.55%，过门。C 偏右 28.31%，漏门。](docs/showcase/frame-116.webp)](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)
+[![点击查看第 116 帧。B 偏离门心 26.55%，通过。C 偏离 28.31%，漏门。](docs/showcase/frame-116.webp)](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L27.N84.R53.N79.L53.N149&p=165-65-220&cut=12&vs=B&f=116&night=1)
 
-**第 116 帧**，白线标出过门的偏差上限，等于半幅路宽的 **28%**。B 通过了，C 超出 0.31 个百分点。
-
-[打开这局回放](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L15.N96.R41.N91.L41.N161&p=165-65-220)，点轨迹上的 **01**，再切到 **B**，看橙色指针怎么移。
+[看第 116 帧](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L27.N84.R53.N79.L53.N149&p=165-65-220&cut=12&vs=B&f=116&night=1)。两辆车使用同一串按键，白线是过门上限，等于半幅路宽的 **28%**。C 差了 **0.31 个百分点**。点「提前松手」旁的 **−**，就能看见这道门从红变绿。
 
 <details>
 <summary><strong>四种调校跑出了什么成绩？</strong></summary>
@@ -49,11 +47,19 @@
 
 </details>
 
-## 试试你的手感
+## 只改 4 毫秒，能救回来吗？
 
-1. [打开赛道](https://a842869143-source.github.io/lappatch/?lang=zh)，点「自己开」。用方向键、<kbd>A</kbd> <kbd>D</kbd> 或触屏转向。跑完换个方案，重放你的按键。
-2. 在「自己改」里拖动「松手衰减」。数值越小，松手后收力越快。文字试改使用本地规则，无需模型密钥。
-3. 点「导出项目」，把解压后的文件夹交给编程助手。`garage.js` 记录按键和调校，`GOAL.md` 写着你的反馈。
+[把 C 从 65 调到 69 ms](https://a842869143-source.github.io/lappatch/?lang=zh#r=N35.L27.N84.R53.N79.L53.N149&p=165-69-220&cut=12&vs=C&f=116)，同样提前 12 帧，成绩从 **1/3 变成 3/3**。代价是松手后的滑行量从 6.4% 增到 6.9%。再早一帧，69 ms 又漏了两道门。
+
+[![点击打开调校地图。示例按键提前 0–12 帧，全过范围为 69–381 ms。提前到 13 帧，下限升至 88 ms。提前到 18 帧，下限为 209 ms。](docs/showcase/map-zh.svg)](https://a842869143-source.github.io/lappatch/?lang=zh&lab=coast)
+
+[打开调校地图](https://a842869143-source.github.io/lappatch/?lang=zh&lab=coast)，把「最多提前」从 **12** 拖到 **18**。每个范围里的数值都能通过从 0 帧到指定上限的所有测试。你也可以自己开一局，再为自己的按键算一张图。
+
+## 现在轮到你开
+
+1. [救回最后一门](https://a842869143-source.github.io/lappatch/?lang=zh&drill=rescue) 从第 5 秒开始。按住 <kbd>←</kbd> 或 <kbd>A</kbd> 开始接管，触屏按左箭头。松开滑行，看看能不能把 2/3 变成 3/3。
+2. [只改一个数字](https://a842869143-source.github.io/lappatch/?lang=zh&drill=tune)，让普通回放和提前 12 帧的回放都过三门。也可以[从头开一局](https://a842869143-source.github.io/lappatch/?lang=zh)，切换调校重放自己的按键。
+3. 点「生成战报」保存过门图，或复制链接让朋友从同一帧接手。想让编程助手继续改，点「导出项目」，解压后把文件夹交给它。
 
 ## 把练习带进 Codex
 
@@ -74,11 +80,11 @@ $xqc-playtest 松手后滑太远了。
 
 下载 [LapPatch.html](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.html)，直接打开就能离线试玩和导出。要从默认参数开始改，下载 [LapPatch.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.zip)，解压后打开 `index.html`。源码版再次导出需要本地 HTTP 服务。
 
-<kbd>K</kbd> 播放或暂停，<kbd>,</kbd> / <kbd>.</kbd> 逐帧查看，<kbd>F</kbd> 进入专注模式，<kbd>Esc</kbd> 退出。蓝色虚线是原车，橙色实线是当前调校。
+<kbd>K</kbd> 播放或暂停，<kbd>,</kbd> / <kbd>.</kbd> 逐帧查看，<kbd>F</kbd> 进入专注模式，<kbd>Esc</kbd> 退出。蓝色虚线代表对照车，橙色实线代表当前调校。点倍速可切换 1×、0.5× 和 0.25×。在回放途中暂停并点「从这里开」，前半段按键会保留。
 
-点链接图标可以复制回放，只分享语言、按键和调校。导出的 ZIP 还包含你写的反馈，转发前请检查 `GOAL.md`。
+回放链接包含语言、按键、调校、提前帧数、对照车、画面和帧号。战报图片在浏览器里生成。文字试改使用本地规则，无需密钥。ZIP 里的 `garage.js` 保存录制和调校，`GOAL.md` 还包含反馈，转发前请检查。
 
-[查看实机界面](docs/workbench.jpg) · [看八秒同步回放](docs/race.gif) · [版本与校验文件](https://github.com/a842869143-source/lappatch/releases/latest)
+[查看实机界面](docs/workbench.jpg) · [初版同步回放](docs/race.gif) · [版本与校验文件](https://github.com/a842869143-source/lappatch/releases/latest)
 
 </details>
 
@@ -91,15 +97,16 @@ $xqc-playtest 松手后滑太远了。
 
 跑起来以后，描述一个你想改的瞬间，再补一句你想保留的手感。
 
-本仓库用 Node.js 24 验证，以下命令无需安装依赖。导出的小游戏也能单独运行第一条命令。
+本仓库用 Node.js 24 验证，以下命令无需安装依赖。导出的小游戏也能单独运行前两条命令。
 
 ```sh
 node check.cjs
+node check.cjs --map
 node --test --test-isolation=none
 node build.cjs
 ```
 
-构建结果在 `dist/`。开发环境已有 Playwright 和 Chrome 时，构建后可运行 `node tests/workbench.browser.cjs`，检查 24 组过门结果、逐帧回放、链接恢复与双语布局。
+构建结果在 `dist/`。开发环境已有 Playwright 和 Chrome 时，构建后可运行 `node tests/workbench.browser.cjs` 和 `node tests/pit.browser.cjs`，检查 24 组过门判定、双语布局、分屏、截图、链接、接管与触屏操作。用 `node docs/coast-plot.cjs --check` 核对首页参数图。
 
 </details>
 
