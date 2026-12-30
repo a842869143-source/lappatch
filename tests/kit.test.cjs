@@ -4,14 +4,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { crc32 } = require('node:zlib');
-const { zip } = require('../kit.js');
-const { standalone } = require('../build.cjs');
+const { zip, files } = require('../kit.js');
+const { standalone, artifacts } = require('../build.cjs');
 const lap = require('../physics.js');
 
 const read = name => fs.readFileSync(require.resolve('../' + name), 'utf8');
 const project = {
   'index.html': read('index.html'), 'style.css': 'body { color: green; }',
-  'physics.js': read('physics.js'), 'pit.js': read('pit.js'), 'coast.js': '', 'broadcast.js': '', 'coast-map.js':'', 'garage.js': read('garage.js'),
+  'physics.js': read('physics.js'), 'pit.js': read('pit.js'), 'lapset.js':'', 'tuning.js':'', 'lab.js':'', 'retest.js':'', 'coast.js': '', 'broadcast.js': '', 'coast-map.js':'', 'garage.js': read('garage.js'),
   'kit.js': read('kit.js'), 'app.js': 'globalThis.marker = "</ScRiPt>$&";',
   'LICENSE': '123456789', 'check.cjs': '// 回放', 'GOAL.md': '原目标 </script>'
 };
@@ -39,7 +39,7 @@ function unpack(bytes) {
     const data = b.subarray(start, start + u32(p + 20));
     assert.equal(data.length, u32(p + 24));
     if (crc32) assert.equal(crc32(data), u32(p + 16));
-    if (name === 'LICENSE') assert.equal(u32(p + 16), 0xcbf43926);
+    if (name === 'LICENSE' && data.toString() === '123456789') assert.equal(u32(p + 16), 0xcbf43926);
     result[name] = data.toString('utf8');
     p += 46 + length;
   }
@@ -79,6 +79,26 @@ function selection() {
 test('stored ZIP is deterministic and preserves every source file', () => {
   assert.deepEqual(unpack(zip(project)), project);
   assert.deepEqual(zip(project), zip(project));
+});
+
+test('release archives include only their declared sources with repeatable checksums',()=>{
+  const release=artifacts();
+  assert.deepEqual(Object.keys(release),['LapPatch.html','LapPatch.zip','xqc-playtest.zip','SHA256SUMS.txt']);
+  assert.deepEqual(release,artifacts());
+  const source=Object.fromEntries(files.map(f=>[f,read(f)]));
+  assert.deepEqual(unpack(release['LapPatch.zip']),source);
+  const skill=unpack(release['xqc-playtest.zip']);
+  assert.deepEqual(Object.keys(skill),['xqc-playtest/LICENSE','xqc-playtest/SKILL.md',
+    'xqc-playtest/agents/openai.yaml','xqc-playtest/references/rounds.md']);
+  for(const [name,data] of Object.entries(skill)){
+    assert.equal(data,read(name.endsWith('/LICENSE')?'LICENSE':'skills/'+name));
+  }
+  const html=release['LapPatch.html'];
+  assert.deepEqual(JSON.parse(html.match(/id="lap-patch-sources">([\s\S]+?)<\/script>/)[1]),source);
+  for(const row of release['SHA256SUMS.txt'].trimEnd().split('\n')){
+    const [hash,name]=row.split('  ');
+    assert.equal(hash,require('node:crypto').createHash('sha256').update(release[name]).digest('hex'));
+  }
 });
 
 test('standalone opens offline, exports the original sources and replays a custom garage', async () => {

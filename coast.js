@@ -1020,5 +1020,46 @@
     c.restore();
   }
 
-  globalThis.Coast = {draw,profile};
+  // Viewed from the paddock. The same car stays visible in profile when
+  // a replay pauses with its nose directly under a gate.
+  function pit(c, night) {
+    c.save();
+    c.setTransform(c.canvas.width/1152,0,0,c.canvas.height/320,0,0);
+    const sky=night?['#12204e','#5254ac','#bb8ab4']:['#4d7692','#ec8a67','#ffde94'];
+    box(c,0,0,1152,205,wash(c,0,190,...sky));
+    const sun=night?948:869;
+    if(night)for(let i=0;i<88;i++)oval(c,320+rand(i)*838,rand(i+360)*112,1.4,1.4,'#dcecff9e');
+    glow(c,sun,91,151,night?'#6e98ffc9':'#ffb246be');
+    oval(c,sun,91,63,63,night?'#edeaff':'#fff2af');
+    if(night)oval(c,sun-19,68,58,56,'#4e59a1');
+    cloud(c,654,34,233,23,night?'#7583c9':'#f8ba88',night?'#5564b2':'#f09a73');
+    cloud(c,977,111,314,27,night?'#918ac7':'#ffdaa2',night?'#635baa':'#f7ae79');
+    path(c,[390,174,444,97,531,83,648,132,694,128,770,154,826,155,917,118,951,132,1049,77,1152,84,1152,185,390,185],
+      night?'#423b76':'#bd675e');
+    path(c,[334,122,450,108,537,136,622,127,737,168,933,164,981,142,1034,148,1152,92,1152,204,320,204],
+      night?'#2e3668':'#674768');
+    box(c,0,180,1152,30,night?'#5585ae':'#eaad85');
+    const dim=night?'#132047':'#222940';
+    for(let i=0;i<32;i++){
+      const x=392+i*24,h=12+Math.floor(rand(i+666)*48);
+      box(c,x,184-h,22,h,dim);
+      for(let j=0;j<h/10-1;j++)box(c,x+4,188-h+j*10,11,3,j%3?'#7092ad':'#ffc989');
+    }
+    for(const [x,s] of [[492,.29],[1060,.26],[1117,.4],[596,.21]]){
+      c.save();c.translate(x,212);c.scale(-s,s);c.translate(-236,-603);palm(c);c.restore();
+    }
+    box(c,0,197,1152,25,'#232839');
+    box(c,0,197,1152,4,night?'#a4cef0':'#ffe4a5');
+    box(c,0,222,1152,98,wash(c,222,320,night?'#534c79':'#915c60','#232940','#151d30'));
+    for(let i=0;i<8;i++)path(c,[i*170,280,i*170+99,280,i*170+85,284,i*170-14,284],'#ffead479');
+    path(c,[0,0,517,0,386,320,0,320],gradient(c,0,0,465,170,'#15223b','#1e2b44'));
+    for(let i=0;i<3;i++){
+      const x=468+i*29;
+      path(c,[x,0,x+16,0,x-115,320,x-131,320],i===2?'#ff9665b8':'#ffffff21');
+    }
+    path(c,[0,0,1152,0,1152,10,0,10],'#10192d');
+    for(let i=0;i<5;i++)box(c,490+i*154,9,86,4,'#fbe5c8');
+    c.restore();
+  }
+  globalThis.Coast = {draw,profile,pit};
 })();

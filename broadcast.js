@@ -28,7 +28,7 @@
     colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));
     return g;
   }
-  const percent=n=>(n*100).toFixed(2)+'%';
+  const percent=n=>Lab.percent(n);
   function meter(c,x,y,len,value,limit,scale,color) {
     const edge=x+len*limit/scale;
     const pos=x+len*value/scale;
@@ -159,5 +159,71 @@
     type(c,night?'Moonrise Bay':'Sunset Coast',1235,1080,40,night?'#b4beff':orange,'right',480,true);
     type(c,'github.com/a842869143-source/lappatch',1235,1118,23,'#cad5ed','right',540);
   }
-  globalThis.Broadcast={dual,card};
+  // The top band shares the illustrated pit with the garage. All remaining
+  // pixels come from the public per-gate report, never a stored recording.
+  function tally(canvas,report,{pit,coupe}) {
+    const {rows,zh,flag}=report;
+    const t=(a,b)=>zh?a:b;
+    const y0=498, rowH=104, bottom=y0+rows.length*rowH;
+    canvas.width=1600;canvas.height=(bottom+210)*1.25;
+    const c=canvas.getContext('2d');
+    c.scale(1.25,1.25);
+    rect(c,0,0,W,bottom+210,ink);
+    c.drawImage(pit,0,0,W,352);
+    c.drawImage(coupe,565,64,695,260);
+    const sky=fade(c,0,354,'#1a2b47','#111b31');
+    poly(c,[0,0,639,0,503,352,0,352],sky);
+    poly(c,[640,0,652,0,516,352,504,352],orange);
+    for(let i=0;i<3;i++){
+      const x=49+i*17;
+      poly(c,[x+15,43,x+27,43,x+12,83,x,83],i===1?paper:orange);
+    }
+    type(c,'LapPatch',111,84,53,paper,'left',185,true);
+    type(c,report.heading,329,80,34,blue,'left',242);
+    type(c,report.counts,44,226,136,paper,'left',472,true);
+    type(c,'+ '+report.up,50,308,36,good,'left',223);
+    type(c,'− '+report.down,283,308,36,rows.some(r=>r.cells.includes('loss'))?bad:'#c2cde2','left',212);
+    rect(c,0,352,W,3,'#465b79');
+    rect(c,0,355,W,77,'#1c2b44');
+    type(c,t('当前调校','Candidate'),50,406,32,orange);
+    type(c,report.label,866,405,29,'#c1d1e6','right',518);
+    type(c,report.setup+' ms',1230,407,42,paper,'right',328,true);
+    const labels=[t('回放','Lap'),t('原调校','Baseline'),t('原 → 现','Score'),'01','02','03'];
+    const cols=[50,428,674,874,1022,1170];
+    labels.forEach((name,i)=>type(c,name,cols[i],y0-20,28,'#acbdd6',i?'center':'left'));
+    const colors={loss:bad,gain:good,pass:'#9db3cb',miss:'#e7b27c'};
+    rows.forEach((row,i)=>{
+      const y=y0+i*rowH,highlight=i===report.lap;
+      rect(c,42,y,1196,1,'#364560');
+      if(highlight){
+        rect(c,42,y,1196,rowH,colors[flag]+'10');
+        rect(c,42,y,7,rowH,colors[flag]);
+      }
+      type(c,row.name,68,y+66,38,paper,'left',232);
+      type(c,row.baseline,cols[1],y+66,40,'#bfcee4','center',225,true);
+      type(c,row.before+' → '+row.after,cols[2],y+68,49,paper,'center',150,true);
+      row.cells.forEach((key,j)=>{
+        const x=cols[j+3],cy=y+rowH/2,tone=colors[key],changed=key==='gain'||key==='loss';
+        poly(c,[x-40,cy-32,x+57,cy-32,x+40,cy+32,x-57,cy+32],changed?tone:tone+'15');
+        c.save();c.translate(x,cy);c.lineWidth=7;c.lineCap=c.lineJoin='round';
+        c.strokeStyle=changed?ink:tone;
+        c.beginPath();
+        if(key==='pass'){c.moveTo(-16,-1);c.lineTo(-5,10);c.lineTo(18,-12)}
+        else if(key==='miss'){c.moveTo(-13,-13);c.lineTo(13,13);c.moveTo(-13,13);c.lineTo(13,-13)}
+        else{
+          c.moveTo(-17,0);c.lineTo(17,0);
+          if(key==='gain'){c.moveTo(0,-17);c.lineTo(0,17)}
+        }
+        c.stroke();c.restore();
+      });
+    });
+    rect(c,42,bottom,1196,1,'#364560');
+    const tags=zh?{loss:'丢门',gain:'救回',pass:'通过',miss:'未过'}:
+      {loss:'Lost',gain:'Gained',pass:'Pass',miss:'Miss'};
+    type(c,tags[flag]+'  /  '+report.detail,51,bottom+70,36,colors[flag],'left',1170);
+    type(c,report.note,51,bottom+128,38,paper,'left',1170);
+    type(c,'github.com/a842869143-source/lappatch',51,bottom+183,25,'#a3b8d6');
+    for(let i=0;i<7;i++)for(let j=0;j<2;j++)if((i+j)%2===0)rect(c,1099+i*19,bottom+151+19*j,19,19,'#576888');
+  }
+  globalThis.Broadcast={dual,card,tally};
 })();

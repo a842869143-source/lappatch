@@ -4,6 +4,49 @@ const {test} = require('node:test');
 const P = require('../pit.js');
 const L = require('../physics.js');
 const garage = {params:P.presets[3],run:L.pack(L.demo)};
+test('coast marker matches the next gate exactly and cannot change the live state',()=>{
+  const cases=[L.demo,P.early,L.unpack('L80.R65.L100.N18.R201.L16')];
+  for(const tune of [...P.presets,{turn:310,coast:640,reverse:31}])for(const keys of cases){
+    const path=L.simulate(keys,tune).path;
+    for(let f=0;f<=L.total;f++){
+      const state=path[f],snapshot=structuredClone(state);
+      const guess=P.forecast(state,tune);
+      assert.deepEqual(state,snapshot);
+      const i=L.gates.findIndex(g=>g.frame>f);
+      if(i<0){assert.equal(guess,null);continue}
+      const rolled=L.simulate(keys.slice().fill(0,f),tune);
+      const x=rolled.path[L.gates[i].frame].x, pass=rolled.hits[i];
+      assert.deepEqual(guess,{i,x,pass,dir:pass?0:Math.sign(L.gates[i].x-x)});
+    }
+  }
+});
+test('scripted steering with a 200 ms response delay clears the course using the guide',()=>{
+  for(const p of P.presets) {
+    const delayed=Array(12).fill(-1);
+    let state=L.fresh();
+    for(let f=0;f<L.total;f++){
+      delayed.push(P.forecast(state,p)?.dir??0);
+      state=L.tick(state,delayed.shift(),p);
+    }
+    assert.deepEqual(state.hits,[true,true,true]);
+  }
+});
+test('paste decodes only local replay data or a built-in suite even inside an edited project',()=>{
+  const p=P.presets[3];
+  const view={frame:116,vs:'175-45-224',night:true,cut:4};
+  const hash='#'+P.encode(L.demo,p,view);
+  for(const source of [hash,'?lang=en'+hash,P.home+'?lang=zh'+hash]){
+    assert.deepEqual(P.paste(source),{kind:'lap',take:{base:L.demo,params:p,...view}});
+  }
+  const legacy=P.paste(P.home+'#r='+L.pack(P.early));
+  assert.equal(legacy.take.cut,12);
+  assert.deepEqual(P.paste('?lab=suite&setup=165-65-220'),{kind:'suite',params:p});
+  assert.deepEqual(P.paste('?lab=suite').params,{...p,coast:69});
+  for(const bad of ['','#p=165-65-220','#r=bad','#r=N480&r=N480','#r=N480&note=hi',
+    'https://elsewhere.invalid/lappatch/'+hash,'http://a842869143-source.github.io/lappatch/'+hash,
+    '?lab=suite&setup=bad','?lab=suite&lab=suite','?lab=suite'+hash,'javascript:void(1)',
+    '?lang=en&to=remote'+hash,'?lab=coast',null,'x'.repeat(8193)])assert.throws(()=>P.paste(bad));
+});
 test('only the end of a real hold followed by neutral can move',()=>{
   const inputs=L.unpack('N5.L3.N1.L4.N2.R1.N7.R3.L6.N2.R446');
   const base=[...inputs];

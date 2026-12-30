@@ -18,6 +18,11 @@
     const ramp=palette.map((color,n)=>`<span><i style="background:${color}"></i>${n}/3</span>`).join('');
     const yAxis=[0,6,12,18].map(n=>`<span style="top:${(n+.5)*100/rows}%">${f(n)}</span>`).join('');
     const xAxis=[lo,200,400,hi].map(n=>`<span style="left:${(n-lo)*100/(hi-lo)}%">${n} ms</span>`).join('');
+    const control=(label,id,field,min,max,unit)=>`<div class="mapControl">
+      <label for="${id}">${label}</label>
+      <span><input id="${field}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" aria-label="${label} (${unit})" disabled> ${unit}</span>
+      <input id="${id}" type="range" min="${min}" max="${max}" step="1" disabled>
+    </div>`;
     const context=t('起转 '+turn+' ms · 反打 '+reverse+' ms · 原值 '+coast+' ms',
       'Turn '+turn+' ms · Reverse '+reverse+' ms · Original '+coast+' ms');
     show(`<h2>${head}</h2>
@@ -29,10 +34,8 @@
           <div class="mapAim" hidden><i></i><b></b><em></em></div>
         </div>
         <div class="mapKnobs">
-          <label for="mapCut"><span>${yLabel}</span><output id="cutOut" for="mapCut"></output>
-            <input id="mapCut" type="range" min="0" max="${Pit.maxCut}" step="1" disabled></label>
-          <label for="mapValue"><span>${xLabel}</span><output id="msOut" for="mapValue"></output>
-            <input id="mapValue" type="range" min="${lo}" max="${hi}" step="1" disabled></label>
+          ${control(yLabel,'mapCut','cutOut',0,Pit.maxCut,t('帧','f'))}
+          ${control(xLabel,'mapValue','msOut',lo,hi,'ms')}
         </div>
         <div class="mapReport" role="status"><span id="mapLabel"></span>
           <strong id="mapRange">${t('正在逐门实测…','Testing each gate…')}</strong>
@@ -47,8 +50,9 @@
     const limit=$('mapCut'),value=$('mapValue'),nearest=$('nearest'),go=$('applyMap');
     limit.value=cut||12;value.value=coast;
     const setKnobs=()=>{
-      $('cutOut').textContent=f(limit.value);
-      $('msOut').textContent=value.value+' ms';
+      $('cutOut').value=limit.value;
+      $('msOut').value=value.value;
+      go.disabled=false;
       limit.setAttribute('aria-valuetext',f(limit.value));
       value.setAttribute('aria-valuetext',value.value+' ms');
       for(const knob of [limit,value]){
@@ -121,6 +125,28 @@
       '点击地图选一格。横轴是松手衰减，向下每行多提前一帧。白框内的结果用于回放。11,799 次模拟只覆盖这局按键。',
       'Tap a cell. Coast increases to the right. Each row releases one frame earlier. Replay uses the outlined row. All 11,799 simulations use this take only.'):
       t('这局没有可提前的松手动作，各行使用相同的按键。','There are no adjustable releases. Every row uses the same inputs.');
+    // Range inputs can be much narrower than the 621 plotted columns.
+    // Allow exact, reversible edits without snapping to a CSS pixel.
+    for(const [field,knob] of [[$('msOut'),value],[$('cutOut'),limit]]){
+      const edit=()=>{
+        const n=field.valueAsNumber;
+        if(!Number.isInteger(n)||n<Number(knob.min)||n>Number(knob.max)){
+          go.disabled=true;
+          field.setAttribute('aria-invalid','true');
+          return;
+        }
+        field.removeAttribute('aria-invalid');
+        knob.value=String(n);describe();
+      };
+      field.disabled=false;
+      field.oninput=edit;
+      field.onblur=()=>{
+        field.removeAttribute('aria-invalid');
+        field.value=knob.value;
+        go.disabled=false;
+      };
+      field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+    }
     value.oninput=limit.oninput=describe;
     const pick=e=>{
       const r=canvas.getBoundingClientRect();

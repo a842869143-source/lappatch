@@ -42,6 +42,17 @@
     }
     return {runs, first:runs.find(run => run.gate !== -1) ?? null, adjustable:ends.length};
   }
+  // Coast from the live state to the next gate. Predictions use exactly
+  // the same wall contact and tolerance checks as the recorded simulation.
+  function forecast(state,p) {
+    const i=state.hits.length,gate=L.gates[i];
+    if(!gate)return null;
+    check(L.valid(p)&&Number.isInteger(state.frame)&&state.frame>=0&&state.frame<gate.frame);
+    let projected=state;
+    while(projected.frame<gate.frame)projected=L.tick(projected,0,p);
+    const pass=projected.hits[i];
+    return {i,x:projected.x,pass,dir:pass?0:projected.x<gate.x?1:-1};
+  }
   function rivalOf(p) {
     const i = preset(p);
     return i < 0 ? 0 : i === 3 ? 2 : 3;
@@ -81,12 +92,27 @@
     return {ranges,count,nearest};
   }
   const formatRanges = ranges => ranges.map(([lo,hi]) => lo===hi ? String(lo) : lo+'–'+hi).join(', ');
+  // A custom left-hand tune is a numeric triple. Old single-letter links stay valid.
+  const same = (p,q) => Object.keys(L.limits).every(k=>p[k]===q[k]);
+  function triple(p) {
+    check(L.valid(p));
+    return [p.turn,p.coast,p.reverse].join('-');
+  }
+  function readTriple(value) {
+    check(typeof value==='string' && /^[1-9]\d{1,2}-[1-9]\d{1,2}-[1-9]\d{1,2}$/.test(value));
+    const [turn,coast,reverse]=value.split('-').map(Number);
+    const p={turn,coast,reverse};
+    check(L.valid(p));
+    return p;
+  }
+  const refCode = p => codes[preset(p)] ?? triple(p);
+  const refTune = value => presets[codes.indexOf(value)] ?? readTriple(value);
   function settings(input, p) {
     const {cut=0, frame=0, vs='', night=false} = input;
     check(L.valid(p) && validCut(cut) && Number.isInteger(frame) && frame >= 0 && frame <= L.total);
-    check(vs === '' || (codes.includes(vs) && codes.indexOf(vs) !== preset(p)));
+    if (vs !== '') check(!same(refTune(vs),p));
     check(typeof night === 'boolean');
-    return {cut,frame,vs,night};
+    return {cut,frame,vs:vs ? refCode(refTune(vs)) : '',night};
   }
   // Store a redundant base only in exported projects. garage.run stays usable
   // by the original CLI. A hand edit of garage.run starts a fresh take.
@@ -109,17 +135,14 @@
   }
   function decode(hash,garage) {
     const data = new URLSearchParams(hash.replace(/^#/,''));
+    for (const key of ['r','p','cut','vs','night','f']) check(data.getAll(key).length<=1);
     const number = name => {
       if (!data.has(name)) return 0;
       check(/^(0|[1-9]\d{0,2})$/.test(data.get(name)));
       return Number(data.get(name));
     };
     let params = {...garage.params};
-    if (data.has('p')) {
-      check(/^\d{2,3}-\d{2,3}-\d{2,3}$/.test(data.get('p')));
-      const [turn,coast,reverse] = data.get('p').split('-').map(Number);
-      params = {turn,coast,reverse};
-    }
+    if (data.has('p')) params=readTriple(data.get('p'));
     check(L.valid(params));
     const original = L.unpack(data.get('r') ?? garage.run);
     let base = original, view;
@@ -127,7 +150,7 @@
       const take = garage.take;
       if (L.pack(release(L.unpack(take.base),take.cut)) === L.pack(original)) {
         base = L.unpack(take.base);
-        view = settings({...take,vs:codes.indexOf(take.vs)===preset(params) ? '' : take.vs},params);
+        view = settings({...take,vs:take.vs && same(refTune(take.vs),params) ? '' : take.vs},params);
       }
     }
     if (!view) {
@@ -147,7 +170,31 @@
     if (L.pack(base) === L.pack(L.demo)) base = L.demo;
     return {base,params,...view};
   }
-  Object.assign(out,{maxCut,codes,presets,preset,release,early,sweep,rivalOf,snapshot,encode,decode,
+  // A pasted link is data only. Never navigate or fetch it. Use a fixed
+  // reference garage so the same link works in an edited offline project.
+  const home='https://a842869143-source.github.io/lappatch/';
+  function paste(text) {
+    check(typeof text==='string'&&text.length<=8192);
+    const raw=text.trim();
+    check(raw&&!/[\s\\]/.test(raw));
+    const u=raw.startsWith('#')||raw.startsWith('?')?new URL(raw,home):new URL(raw);
+    check(u.origin+u.pathname===home&&!u.username&&!u.password);
+    for(const key of u.searchParams.keys()){
+      check(['lang','lab','setup'].includes(key)&&u.searchParams.getAll(key).length===1);
+    }
+    if(u.searchParams.has('lang'))check(['zh','en'].includes(u.searchParams.get('lang')));
+    if(u.searchParams.get('lab')==='suite'){
+      check(!u.hash);
+      const params=readTriple(u.searchParams.get('setup')??'165-69-220');
+      return {kind:'suite',params};
+    }
+    check(!u.searchParams.has('lab')&&!u.searchParams.has('setup'));
+    const hash=new URLSearchParams(u.hash.slice(1));
+    check(hash.has('r'));
+    for(const key of hash.keys())check(['r','p','cut','vs','night','f'].includes(key));
+    return {kind:'lap',take:decode(u.hash,{params:presets[3],run:L.pack(L.demo)})};
+  }
+  Object.assign(out,{home,paste,same,triple,readTriple,refCode,refTune,maxCut,codes,presets,preset,release,early,sweep,forecast,rivalOf,snapshot,encode,decode,
     coastGrid,coastRanges,formatRanges,passes,fullMask,adjustable:keys=>spans(keys).length});
 })(typeof module === 'object' ? module.exports : (globalThis.Pit={}),
   typeof module === 'object' ? require('./physics.js') : globalThis.Lap);

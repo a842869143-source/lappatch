@@ -1,8 +1,8 @@
 // Used both in the browser and by node build.cjs. All project files are UTF-8.
 (function () {
   'use strict';
-  const files = ['index.html', 'style.css', 'physics.js', 'pit.js', 'coast.js', 'broadcast.js', 'coast-map.js', 'garage.js',
-    'kit.js', 'app.js', 'LICENSE', 'check.cjs', 'GOAL.md'];
+  const files = ['index.html', 'style.css', 'physics.js', 'pit.js', 'lapset.js', 'tuning.js', 'lab.js', 'coast.js', 'broadcast.js', 'coast-map.js', 'garage.js',
+    'kit.js', 'retest.js', 'app.js', 'LICENSE', 'check.cjs', 'GOAL.md'];
   const encoder = new TextEncoder();
 
   function crc32(bytes) {
@@ -72,7 +72,13 @@
     return warning + '\n\n' + fence + 'text\n' + brief + '\n' + fence + '\n';
   }
 
-  async function download({ params, keys, brief, lang, take }) {
+  // Only the user's free text belongs inside the quoted block. The app builds
+  // the rest from numeric measurements, labels and fixed test instructions.
+  function task(brief, lang, report = '') {
+    return goal(brief, lang) + (report ? '\n' + report + '\n' : '');
+  }
+
+  async function download({ params, keys, brief, lang, take, report }) {
     const lap = globalThis.Lap;
     if (!lap.valid(params) || !Array.isArray(keys) || keys.length !== lap.total ||
         !Array.from(keys).every(key => [-1, 0, 1].includes(key)) ||
@@ -83,10 +89,10 @@
     if (take) garage.take = globalThis.Pit.snapshot(keys,params,take);
     const project = await sources();
     const tip = lang === 'zh'
-      ? '离线再次导出时，点「复制回放链接」，把链接中从 ?lang= 开始的部分接到本地 LapPatch.html 地址后，刷新再导出。反馈请另存。'
-      : 'To export offline again, use Share. Append the link from ?lang= onwards to your local LapPatch.html URL, reload and export. Save feedback separately.';
+      ? '要离线再次导出，复制回放链接。打开 LapPatch.html，选择「复测 → 回放库 → 粘贴回放链接」。反馈请另存。'
+      : 'To export offline again, copy a replay link. Open LapPatch.html and choose Retest → Library → Paste a replay link. Save feedback separately.';
     project['garage.js'] = '// ' + tip + '\nglobalThis.Garage = ' + JSON.stringify(garage, null, 2) + ';\n';
-    project['GOAL.md'] = goal(brief, lang);
+    project['GOAL.md'] = task(brief, lang, report);
     const link = document.createElement('a');
     const url = URL.createObjectURL(new Blob([zip(project)], { type: 'application/zip' }));
     try {
@@ -101,5 +107,5 @@
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { files, zip };
-  else globalThis.Kit = { download };
+  else globalThis.Kit = { download, task };
 })();

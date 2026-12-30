@@ -1,0 +1,59 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const P=require('../pit.js'),S=require('../lapset.js'),Lab=require('../lab.js');
+const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+
+test('README links reach real assets, supported drills and reproducible frames in both languages',()=>{
+  const groups=[];
+  for(const name of ['README.md','README.en.md']){
+    const input=read(name);
+    const links=[...input.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^)"\s]+)/g)]
+      .map(m=>m[1].replaceAll('&amp;','&'));
+    const local=links.filter(s=>!s.startsWith('https:'));
+    assert.ok(local.length>=10);
+    for(const target of local){
+      const filename=target.split(/[?#]/)[0];
+      assert.ok(fs.statSync(path.join(root,filename)).isFile(),filename);
+    }
+    const pages=links.filter(s=>s.startsWith(P.home)).map(s=>new URL(s));
+    const lang=name==='README.md'?'zh':'en';
+    for(const u of pages){
+      assert.equal(u.searchParams.get('lang'),lang);
+      if(u.hash){
+        const {take}=P.paste(u.href);
+        assert.equal(take.frame,116);
+      }
+      if(u.searchParams.has('drill'))assert.ok(['split','rescue','tune','suite'].includes(u.searchParams.get('drill')));
+      if(u.searchParams.has('lab'))assert.ok(['coast','suite'].includes(u.searchParams.get('lab')));
+    }
+    const tests=pages.filter(u=>u.searchParams.get('lab')==='suite');
+    const setups=new Set(tests.map(u=>P.triple(P.paste(u.href).params)));
+    assert.deepEqual(setups,new Set(['165-69-220','170-72-220','184-88-220']));
+    for(const t of setups){
+      const p=P.readTriple(t);
+      const r=Lab.report(S.examples,p,lang==='zh');
+      assert.equal(r.counts,t==='165-69-220'?'7/9 → 8/9':'7/9 → 9/9');
+      if(t==='165-69-220')continue;
+      const effects=Lab.effects(S.examples,p);
+      assert.ok(input.includes(Lab.percent(effects.maxOffset)));
+      assert.ok(input.includes(effects.glidePct.toFixed(1)+'%'));
+    }
+    groups.push(pages.map(u=>{u.searchParams.delete('lang');return u.href}).sort());
+    assert.equal(input.split('<details>').length,input.split('</details>').length);
+    assert.match(input,/issues\/new\?template=replay\.yml/);
+  }
+  assert.deepEqual(groups[0],groups[1]);
+  assert.match(read('.github/ISSUE_TEMPLATE/replay.yml'),/id: reproduce/);
+});
+
+test('public sample library imports and demonstrates the documented regression',()=>{
+  const fixture=read('CONTRIBUTING.md').split('```json\n')[1].split('\n```')[0];
+  const items=S.decode(fixture);
+  assert.deepEqual(items,[S.examples[2]]);
+  const [row]=S.evaluate(items,P.readTriple('165-69-220')).rows;
+  assert.deepEqual(row.lost,[2]);
+});

@@ -36,6 +36,50 @@
 
 **English** · We varied Coast from 30 through 650 ms in 1 ms steps. For each value we shortened each hold followed by a release by up to 0–18 ticks. Short taps retain one tick. Direct reversals and holds through the finish stay intact. A range qualifies if all three gates pass at every cut from zero to the selected limit. The nearest change from 65 ms is 69 ms for the demo through 12 ticks. It misses two gates at 13. Short holds can produce duplicate inputs. The 11,799 simulated cases come from one recording.
 
+## 第三局为什么能发现退步？
+
+[打开第 374 帧](https://a842869143-source.github.io/lappatch/?lang=zh&lab=suite)。在最初的两次回放之外，我们**有意构造**了第三组按键。它把示例的最后一次左转推迟 17 帧，又多按住 16 帧。第二次回放把按键缩短，第三次却在往另一边试探过门边界。
+
+| 回放 | 原始按键 | 提前量 | C · 65 ms | 改到 69 ms |
+| --- | --- | ---: | :---: | :---: |
+| 示例 | `N35.L27.N84.R53.N79.L53.N149` | 0 | ✓ ✓ ✓ | ✓ ✓ ✓ |
+| 早松 | 同上 | 12 | ✗ ✓ ✗ | ✓ ✓ ✓ |
+| 晚打长按 | `N35.L27.N84.R53.N96.L69.N116` | 0 | ✓ ✓ ✓ | ✓ ✓ ✗ |
+
+`L`、`N`、`R` 分别表示左转、松手、右转，数字表示连续帧数。固定起转 165 ms 和反打 220 ms。改到 69 ms 后，第二局第一、三门的偏差从 28.31% 降到 27.92%。第三局第 374 帧的偏差从 27.95% 升到 28.29%。总分从 7/9 升到 8/9，原来能过的一门丢了。
+
+试着在 CLI 里重放。第一条打印逐门变化和搜索结果。第二条预期退出码为 1，第三条为 0。
+
+```sh
+node check.cjs --suite --tune 165-69-220 --search
+node check.cjs --suite --tune 165-69-220 --strict
+node check.cjs --suite --tune 170-72-220 --strict
+```
+
+### 把三个条件同时满足
+
+搜索固定当前反打值，起转在当前值 ±20 ms 内逐个整数取值，边界限制为 30–350 ms。对每个起转值，遍历 30–650 ms 的整数松手值。只有**每局每道门**都通过的组合才入选。有一个失败即可排除这个组合。不同可用区间中间有失败值时，不把它们拼成一段。
+
+以 165-69-220 为起点，测试 **41 × 621 = 25,461 组参数**。其中 16 个起转值存在解。原来的 165 ms 找不到全过的松手值。两个选择都要付出改变起转响应的代价。
+
+| 方案 | 起转 / 松手 / 反打（ms） | 全过范围 | 最大偏差 | 平均滑行 |
+| --- | --- | ---: | ---: | ---: |
+| 只改松手 | 165 / 69 / 220 | 空 | 28.29% | 7.2% |
+| 起转改动最小 | 170 / 72 / 220 | 72 ms | 27.9991% | 7.4% |
+| 松手范围最宽 | 184 / 88 / 220 | 83–93 ms | 27.68% | 9.0% |
+
+第一种全过选法优先让起转变化最小，然后选离当前松手值最近的数。第二种选可用整数最多的连续区间，取中点向下舍入。区间同宽时按第一种选法比较。距离也相同时，先取较小的起转值，再取更小的松手值。
+
+最大偏差取所有门的偏差最大值。平均滑行把所有回放中的松手事件合在一起，再对位移取平均。没有松手时显示横线。判定用未舍入的数值，展示值接近 28% 时增加小数位。战报里的 27.9991% 对应实际偏差约 0.27999072。
+
+这个范围只描述这些按键下的**参数余量**。一次现场操控可能改变好几个变量。模拟结果不能说明哪组更受玩家喜欢。第三局是为暴露问题而构造的，在展示时始终和真实试驾分开。
+
+**English** · We constructed the late hold after observing the original cases. It starts the final left turn 17 ticks later and holds 16 ticks longer. At 69 ms two gates return on the early trace, and gate 3 on the late hold flips to a miss. At fixed Turn 165 ms, no integer Coast from 30 to 650 clears all three. We scanned Turn 145–185 and held Reverse at 220. The least Turn change passes at 170/72 alone. The widest interval, with proximity as a tie-breaker, is 83–93 at Turn 184. Glide averages raw travel across releases. The wider interval says nothing about player preference or tolerance to a new input sequence.
+
+### 试驾时的白点
+
+从当前帧复制车辆状态，保持后续输入为 0，按相同的 `tick` 逐帧算到下一道门。预测落点进入门内就提示松手。提示不会写入转向，也不会修改录制。到最后一道门后不再预测。按住方向键多走一帧就要重新计算。
+
 ## 三份回答是怎么来的
 
 同一底座模型的三个隔离 Codex 子会话各自收到相同的玩家反馈，彼此看不到答案。每个会话只能阅读 [physics.js](physics.js)，用本地 Node.js 试跑，不能联网或改文件。允许给出起转 `turn`、松手 `coast`、反打 `reverse` 三个毫秒值。

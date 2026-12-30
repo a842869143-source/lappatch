@@ -30,27 +30,34 @@ function standalone(project) {
   return html + rest;
 }
 
-function build(outdir) {
+function artifacts() {
   const project = Object.fromEntries(files.map(name =>
     [name, fs.readFileSync(path.join(__dirname, name), 'utf8')]));
   const html = standalone(project);
   const archive = zip(project);
-  fs.mkdirSync(outdir, { recursive: true });
-  fs.writeFileSync(path.join(outdir, 'LapPatch.html'), html);
-  fs.writeFileSync(path.join(outdir, 'LapPatch.zip'), archive);
+  const output = { 'LapPatch.html': html, 'LapPatch.zip': archive };
   const skill = {'xqc-playtest/LICENSE': project.LICENSE};
   for (const file of ['SKILL.md', 'agents/openai.yaml', 'references/rounds.md']) {
     const name = 'xqc-playtest/' + file;
     skill[name] = fs.readFileSync(path.join(__dirname, 'skills', name), 'utf8');
   }
-  fs.writeFileSync(path.join(outdir, 'xqc-playtest.zip'), zip(skill, Object.keys(skill)));
+  output['xqc-playtest.zip'] = zip(skill, Object.keys(skill));
   const crypto = require('node:crypto');
-  const hashes = ['LapPatch.html', 'LapPatch.zip', 'xqc-playtest.zip'].map(name => {
-    const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(outdir, name))).digest('hex');
+  const hashes = Object.entries(output).map(([name, bytes]) => {
+    const digest = crypto.createHash('sha256').update(bytes).digest('hex');
     return digest + '  ' + name;
   });
-  fs.writeFileSync(path.join(outdir, 'SHA256SUMS.txt'), hashes.join('\n') + '\n');
+  output['SHA256SUMS.txt'] = hashes.join('\n') + '\n';
+  return output;
+}
+
+function build(outdir) {
+  const files = artifacts();
+  fs.mkdirSync(outdir, { recursive: true });
+  for (const [name, bytes] of Object.entries(files)) {
+    fs.writeFileSync(path.join(outdir, name), bytes);
+  }
 }
 
 if (require.main === module) build(path.resolve(process.argv[2] || 'dist'));
-module.exports = { standalone };
+module.exports = { standalone, artifacts };

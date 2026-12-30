@@ -1,0 +1,35 @@
+name: Replay report · 回放反馈
+description: Show a missed gate or an interaction that felt wrong. 描述一次漏门或操作问题。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. A replay URL contains your steering inputs and settings. A retest table shows scores and settings. Please leave private notes, credentials, project ZIPs and full libraries out.
+
+        这是公开反馈。回放链接含操作和调校，复测成绩表只展示成绩与参数。请勿附上隐私信息、密钥、项目 ZIP 或整个回放库。
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps or replay · 重现步骤或回放
+      description: Paste a public replay, a Markdown score table or steps. Sharing a recording is optional.
+      placeholder: 复测 → 示例 → 松手 69 ms → 晚打长按 → 第 3 门
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What happened · 实际发生了什么
+      description: Include a time, gate or frame if possible. 可以写出时间、门号或帧号。
+    validations:
+      required: true
+  - type: textarea
+    id: intent
+    attributes:
+      label: Expected result · 想改什么，哪一点要保留
+      description: What should change and what should stay the same?
+  - type: input
+    id: environment
+    attributes:
+      label: Environment · 运行环境
+      description: Browser, OS, input device and release or page. 浏览器、系统、输入设备和使用的版本。
+      placeholder: Chrome / Windows / keyboard / GitHub Pages

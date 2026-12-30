@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0c101b">
+<meta name="theme-color" content="#0a101c">
 <title>LapPatch · 跟 xQc 学做游戏</title>
-<meta name="description" content="Three Codex sessions. One wobbly car. Play an 8-second arcade racer, compare input replays and export an editable game. 跟 xQc 学做游戏，亲手改一辆赛车。">
+<meta name="description" content="Drive for eight seconds, save your steering and replay every gate after a change. 学 xQc 做游戏。改完一辆车，用多局回放找出哪一门退步了。">
 <meta property="og:title" content="LapPatch · 一辆赛车，三份改法">
-<meta property="og:description" content="同一串按键，19 次复跑。双车分屏找出过门分歧，从那一帧接手。">
+<meta property="og:description" content="开 8 秒，存下自己的按键。看调校改动救回了哪道门，又丢了哪一道。">
 <meta property="og:image" content="https://a842869143-source.github.io/lappatch/docs/workbench.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ff653f'/%3E%3Cpath d='M15 7h8l-6 18h13l-2 7H7Z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -50,6 +50,12 @@
  <symbol id="ico-more" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
  <symbol id="ico-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4 2.5c-1 .5-1.3 1-1.3 2M12 17h.01"/></symbol>
  <symbol id="ico-pointer" viewBox="0 0 24 24"><path d="m4 3 16 8-7 2.5L10 21z"/></symbol>
+ <symbol id="ico-coach" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M8.5 16.5 12 6l3.5 10.5L12 14z"/></symbol>
+ <symbol id="ico-pin" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+ <symbol id="ico-multi" viewBox="0 0 24 24"><path d="M9 5h12m-12 7h12M9 19h12M2.5 4.5l1.3 1.3 2.3-2.6M2.5 11.5l1.3 1.3 2.3-2.6M2.5 18.5l1.3 1.3 2.3-2.6"/></symbol>
+ <symbol id="ico-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></g></symbol>
+ <symbol id="ico-import" viewBox="0 0 24 24"><path d="M12 17V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+ <symbol id="ico-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
  <symbol id="ico-reset" viewBox="0 0 24 24"><path d="M3.5 3v6h6M4 9a8.5 8.5 0 1 1 .5 7M12 7v5l3 2"/></symbol>
 </svg>
 <header>
@@ -67,11 +73,11 @@
 <path transform="translate(791)" d="M0 0H37V45Q45 34 63 34H77Q112 34 112 69V144H75V78Q75 65 63 65H51Q37 65 37 80V144H0Z"/></g>
    </svg>
   </div>
+  <button id="guide"><svg aria-hidden="true"><use href="#ico-book"/></svg><span data-zh="玩法与按键" data-en="How to play"></span></button>
   <button id="light"><svg aria-hidden="true"><use href="#ico-moon"/></svg><span></span></button>
-  <button id="guide"><svg aria-hidden="true"><use href="#ico-book"/></svg><span data-zh="跟 xQc 学开发" data-en="The xQc method"></span></button>
   <a class="gh" href="https://github.com/a842869143-source/lappatch" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg aria-hidden="true"><use href="#ico-gh"/></svg></a>
   <button id="lang"><svg aria-hidden="true"><use href="#ico-globe"/></svg><span></span></button>
-  <button id="poster" class="raised"><svg aria-hidden="true"><use href="#ico-poster"/></svg><span data-zh="生成战报" data-en="Race card"></span></button>
+  <button id="poster" class="raised"><svg aria-hidden="true"><use href="#ico-poster"/></svg><span data-zh="战报" data-en="Race card"></span></button>
   <button id="download" class="paper"><svg aria-hidden="true"><use href="#ico-save"/></svg><span data-zh="导出项目" data-en="Export"></span></button>
  </nav>
 </header>
@@ -81,6 +87,7 @@
    <div id="stage">
     <canvas id="view" width="1280" height="720" aria-label="Sunset Coast"></canvas>
     <div id="duelReadout" class="sr-only" role="status"></div>
+    <div id="mission"><svg aria-hidden="true"><use href="#ico-flag"/></svg><span data-zh="8 秒内，穿过 3 道门" data-en="Clear 3 gates in 8 seconds"></span></div>
     <div class="hud">
      <span id="score"><svg aria-hidden="true"><use href="#ico-flag"/></svg><b id="count"></b></span>
      <span class="timing"><svg aria-hidden="true"><use href="#ico-timer"/></svg><b id="clock"></b></span>
@@ -98,29 +105,40 @@
       <i class="carMark"></i>
      </div>
     </div>
-    <div id="result" hidden></div>
+    <div id="result" hidden>
+     <div id="finishLabel" role="status"></div>
+     <button id="retryMiss"><svg aria-hidden="true"><use href="#ico-retry"/></svg><span></span></button>
+    </div>
+    <div id="ahead" hidden>
+     <div><span id="prompt" role="status"></span><span id="eta" aria-hidden="true"></span></div>
+     <div class="projected" aria-hidden="true"><i></i></div>
+    </div>
     <div class="steer" hidden>
      <button id="left"><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button><button id="right"><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button>
     </div>
     <div class="recording" hidden><i></i><span data-zh="试驾录制中" data-en="Recording"></span></div>
-    <label class="sample"><svg aria-hidden="true"><use href="#ico-road"/></svg><select id="sample"></select><svg aria-hidden="true"><use href="#ico-down"/></svg></label>
    </div>
    <div class="transport">
-    <button id="play" class="hot"></button>
-    <button id="drive" class="raised"><svg aria-hidden="true"><use href="#ico-race"/></svg><span data-zh="自己开" data-en="Drive"></span></button>
+    <button id="drive" class="hot"><svg aria-hidden="true"><use href="#ico-race"/></svg><span data-zh="自己开" data-en="Drive"></span></button>
+    <button id="play" class="raised"></button>
     <button id="pauseDrive" class="raised" hidden><svg aria-hidden="true"><use href="#ico-pause"/></svg><span data-zh="暂停" data-en="Pause"></span></button>
     <button id="cancelDrive" hidden><svg aria-hidden="true"><use href="#ico-retry"/></svg><span data-zh="取消" data-en="Cancel"></span></button>
     <button id="speed" class="icon">1×</button>
     <button id="split"><svg aria-hidden="true"><use href="#ico-split"/></svg><span data-zh="分屏" data-en="Split"></span></button>
     <label class="ghost"><input id="ghost" type="checkbox" checked><span data-zh="原车影子" data-en="Ghost"></span></label>
     <label class="rival" hidden><span data-zh="左车" data-en="Left"></span><select id="rival"></select></label>
-    <button id="share" class="icon"><svg aria-hidden="true"><use href="#ico-link"/></svg></button>
-    <button id="sound" class="icon" aria-pressed="false"></button>
-    <button id="focus" class="icon" aria-pressed="false"></button>
+    <button id="coach" hidden aria-pressed="true"><svg aria-hidden="true"><use href="#ico-coach"/></svg><span data-zh="松手预判" data-en="Coast guide"></span></button>
+    <button id="more" aria-expanded="false" aria-controls="playerTools"><svg aria-hidden="true"><use href="#ico-dots"/></svg></button>
+    <div id="playerTools">
+     <button id="share" class="icon"><svg aria-hidden="true"><use href="#ico-link"/></svg><span data-zh="复制链接" data-en="Copy link"></span></button>
+     <button id="sound" class="icon" aria-pressed="false"></button>
+     <button id="focus" class="icon" aria-pressed="false"></button>
+    </div>
    </div>
    <div class="telemetry">
     <div class="plotheader">
-     <h2 data-zh="行驶轨迹" data-en="Car position"></h2>
+     <label class="sample"><svg aria-hidden="true"><use href="#ico-road"/></svg><select id="sample"></select><svg aria-hidden="true"><use href="#ico-down"/></svg></label>
+     <button id="pinLap"><svg aria-hidden="true"><use href="#ico-pin"/></svg><span data-zh="保存本局" data-en="Save lap"></span></button>
      <div class="legend"><span id="currentLine"></span><span class="stock" data-zh="原车" data-en="Stock"></span></div>
      <span id="status" role="status"></span>
      <button id="takeover" hidden><svg aria-hidden="true"><use href="#ico-race"/></svg><span data-zh="从这里开" data-en="Take over"></span></button>
@@ -148,16 +166,17 @@
    </div>
   </section>
   <section class="garage" aria-label="Garage">
-   <div class="tabs">
-    <button data-tab="0" aria-controls="compare"><svg aria-hidden="true"><use href="#ico-layers"/></svg><span data-zh="方案对比" data-en="Compare"></span></button>
-    <button data-tab="1" aria-controls="edit"><svg aria-hidden="true"><use href="#ico-tune"/></svg><span data-zh="自己改" data-en="Tune"></span></button>
-    <button data-tab="2" aria-controls="handoff"><svg aria-hidden="true"><use href="#ico-code"/></svg><span data-zh="交给 AI" data-en="Handoff"></span></button>
+   <div class="tabs" role="tablist">
+    <button data-tab="0" aria-controls="compare" role="tab"><svg aria-hidden="true"><use href="#ico-layers"/></svg><span data-zh="对比" data-en="Compare"></span></button>
+    <button data-tab="1" aria-controls="edit" role="tab"><svg aria-hidden="true"><use href="#ico-tune"/></svg><span data-zh="调校" data-en="Tune"></span></button>
+    <button data-tab="3" aria-controls="checks" role="tab"><svg aria-hidden="true"><use href="#ico-multi"/></svg><span data-zh="复测" data-en="Retest"></span></button>
+    <button data-tab="2" aria-controls="handoff" role="tab"><svg aria-hidden="true"><use href="#ico-code"/></svg><span data-zh="交给 AI" data-en="Handoff"></span></button>
    </div>
    <div class="pad">
     <div id="compare">
      <div class="vehicle">
-      <b class="number" aria-hidden="true">77</b>
-      <div class="spec"><span data-zh="当前调校" data-en="Active tune"></span><h2 id="model"></h2></div>
+      <canvas id="pitScenery" width="1152" height="320" aria-hidden="true"></canvas>
+      <div class="spec"><span id="modelTag"></span><h2 id="model"></h2></div>
       <canvas id="coupe" width="800" height="300" aria-hidden="true"></canvas>
      </div>
      <div class="rowhead">
@@ -166,19 +185,21 @@
       <span data-zh="检查门" data-en="Gates"></span>
      </div>
      <div id="rows"></div>
+     <button id="customRow" class="choice" hidden></button>
      <button id="early"></button>
      <div class="scanLine"><p id="scanNote" role="status"></p>
       <button id="quickMap"><svg aria-hidden="true"><use href="#ico-grid"/></svg><span data-zh="调校地图" data-en="Coast map"></span></button>
      </div>
     </div>
     <div id="edit" hidden>
-     <label class="upper" for="note" data-zh="哪里不对劲？" data-en="What feels off?"></label>
+     <div class="tuneHead"><label class="upper" for="note" data-zh="哪里不对劲？" data-en="What feels off?"></label><button id="revert" hidden><svg aria-hidden="true"><use href="#ico-retry"/></svg><span data-zh="撤销调校" data-en="Undo tune"></span></button></div>
      <textarea id="note" rows="2" maxlength="450" spellcheck="false"></textarea>
      <div class="quick">
-      <button id="match" class="raised"><svg aria-hidden="true"><use href="#ico-tune"/></svg><span data-zh="用本地规则试改" data-en="Try local rule"></span></button>
+      <button id="match" class="raised"><svg aria-hidden="true"><use href="#ico-tune"/></svg><span data-zh="预览改法" data-en="Preview fix"></span></button>
       <button id="reset"><svg aria-hidden="true"><use href="#ico-retry"/></svg><span data-zh="恢复原车" data-en="Reset"></span></button>
      </div>
      <p id="advice" role="status"></p>
+     <button id="useHint" class="hot" hidden></button>
      <output id="duoScore" hidden></output>
      <div id="sliders"></div>
      <div class="mapActions">
@@ -186,14 +207,29 @@
       <button id="undoMap" hidden></button>
      </div>
     </div>
+    <div id="checks" hidden>
+     <div class="caseTop">
+      <div class="setPick"><button id="examples"></button><button id="mine"></button></div>
+      <button id="tally"><svg aria-hidden="true"><use href="#ico-poster"/></svg><span data-zh="战报" data-en="Card"></span></button>
+      <button id="manage"><svg aria-hidden="true"><use href="#ico-pin"/></svg><span data-zh="回放库" data-en="Library"></span></button>
+     </div>
+     <div id="caseScore" role="status"></div>
+     <div id="caseGrid"></div>
+     <p id="caseInfo"></p>
+     <div id="caseDial"></div>
+     <button id="findTune" class="paper"><svg aria-hidden="true"><use href="#ico-scan"/></svg><span data-zh="寻找全过调校" data-en="Find a clean setup"></span></button>
+     <div id="caseFoot"><button id="undoSearch" hidden></button><span id="setNotice" role="status"></span></div>
+    </div>
     <div id="handoff" hidden>
      <label class="upper" for="brief" data-zh="给编程助手的任务" data-en="Brief for your coding agent"></label>
-     <p data-zh="导出项目，解压后把文件夹交给助手。下面这份任务已写入 GOAL.md。" data-en="Export and unzip the project. Give your agent the folder. This brief is included in GOAL.md."></p>
+     <p data-zh="导出当前一局和反馈，解压后交给编程助手。不会附带回放库里的其他记录。" data-en="Unzip and give the folder to your agent. The ZIP includes this lap and your feedback. Other saved laps stay here."></p>
+     <button id="handoffZip" class="paper"><svg aria-hidden="true"><use href="#ico-save"/></svg><span data-zh="导出可运行项目 ZIP" data-en="Export playable ZIP"></span></button>
      <textarea readonly id="brief" rows="6"></textarea>
      <div class="quick">
       <button class="raised" id="copy"><svg aria-hidden="true"><use href="#ico-copy"/></svg><span data-zh="复制任务" data-en="Copy brief"></span></button>
       <button id="saveTask"><svg aria-hidden="true"><use href="#ico-save"/></svg><span data-zh="保存 .md" data-en="Save .md"></span></button>
      </div>
+     <p class="install" data-zh="解压技能到 ~/.codex/skills/，在新会话里输入 $xqc-playtest。" data-en="Extract the skill into ~/.codex/skills/ and use $xqc-playtest in a new chat."></p>
      <a class="skill" href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip"><span data-zh="下载 xqc-playtest 技能" data-en="Get the xqc-playtest skill"></span><svg aria-hidden="true"><use href="#ico-save"/></svg></a>
     </div>
     <div id="meter" aria-live="polite"></div>
@@ -214,6 +250,7 @@
    <button id="openMap"><svg aria-hidden="true"><use href="#ico-grid"/></svg><span data-zh="调校地图" data-en="Coast map"></span><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button>
   </div>
   <div class="drills">
+   <button data-drill="suite"><canvas width="420" height="236" aria-hidden="true"></canvas><span><b data-zh="总分进步，哪门退步？" data-en="Better score, new miss"></b><small data-zh="三局复测 · 找出第九门" data-en="Find the ninth gate"></small></span><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button>
    <button data-drill="split"><canvas width="420" height="236" aria-hidden="true"></canvas><span><b data-zh="一帧之差" data-en="One frame apart"></b><small data-zh="B 与 C · 第一门" data-en="B vs C · Gate 1"></small></span><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button>
    <button data-drill="rescue"><canvas width="420" height="236" aria-hidden="true"></canvas><span><b data-zh="救回最后一门" data-en="Save the last gate"></b><small data-zh="接管第 5 秒" data-en="Take over at 5 s"></small></span><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button>
    <button data-drill="tune"><canvas width="420" height="236" aria-hidden="true"></canvas><span><b data-zh="只改一个数字" data-en="One number only"></b><small data-zh="两组按键都过关" data-en="Clear both replays"></small></span><svg aria-hidden="true"><use href="#ico-arrow"/></svg></button>
@@ -234,10 +271,14 @@
 <div id="toast" role="status" hidden></div>
 <script src="physics.js"></script>
 <script src="pit.js"></script>
+<script src="lapset.js"></script>
+<script src="tuning.js"></script>
+<script src="lab.js"></script>
 <script src="coast.js"></script>
 <script src="broadcast.js"></script>
 <script src="coast-map.js"></script>
 <script src="garage.js"></script>
 <script src="kit.js"></script>
+<script src="retest.js"></script>
 <script src="app.js"></script>
 </body></html>

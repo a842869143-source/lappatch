@@ -24,7 +24,7 @@
     return {frame,x,v,hits,wall};
   }
   function simulate(inputs,p) {
-    if (!valid(p) || !Array.isArray(inputs) || inputs.length!==total || !inputs.every(v=>[-1,0,1].includes(v)))
+    if (!valid(p) || !Array.isArray(inputs) || inputs.length!==total || !Array.from(inputs).every(v=>v===-1 || v===0 || v===1))
       throw Error('Invalid lap');
     const path=[fresh()];
     for (const key of inputs) path.push(tick(path.at(-1),key,p));
