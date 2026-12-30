@@ -56,7 +56,7 @@ body.night { background: radial-gradient(ellipse 65% 545px at 26% 3%, #4a51c433,
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 header { border-bottom: 1px solid #ffffff12; background: #0a101ce0 }
 nav { height: var(--bar); display: flex; align-items: center; gap: 5px; color: var(--second) }
-.word { line-height: 0; margin-right: 16px }
+nav a.word { padding: 0; background: none; line-height: 0; margin-right: 16px }
 .word svg { color: var(--white); width: 151px; height: 30px; stroke: none; display: block }
 nav button, nav a { height: 38px; border-radius: 8px; padding-inline: 11px; font-size: 13px }
 nav svg { width: 17px; height: 17px }
@@ -750,7 +750,7 @@ kbd { justify-self: start; background: #292c35; box-shadow: 0 1px #393e4b; paddi
 @media (max-width:949px) {
   :root { --width: min(94%,760px); --gap: 16px; --bar: 60px; --row: 47px; --ctrl: 43px }
   .bench { display: flex; flex-direction: column; gap: 18px }
-  .word { margin-right: 3px }
+  nav a.word { margin-right: 3px }
   .word svg { width: 130px }
   nav button, nav a { padding-inline: 9px }
   .tabs { justify-content: space-around }
@@ -791,7 +791,7 @@ kbd { justify-self: start; background: #292c35; box-shadow: 0 1px #393e4b; paddi
 @media (max-width:620px) {
   :root { --bar: 54px; --edge: 14px; --gap: 12px; --r: 11px; --ctrl: 42px; --row: 44px; --plot: 80px }
   .word svg { width: 111px }
-  .word { margin-right: 0 }
+  nav a.word { margin-right: 0 }
   nav { gap: 1px }
   nav button, nav a { padding-inline: 5px; min-width: 36px; height: 37px }
   #poster, #download { margin-left: 2px; padding-inline: 8px }

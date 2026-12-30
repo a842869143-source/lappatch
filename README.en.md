@@ -1,143 +1,97 @@
 <p align="center">
-  <a href="https://a842869143-source.github.io/lappatch/?lang=en">
-    <picture>
-      <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" srcset="docs/showcase/coast-night.svg#drive">
-      <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/coast-night.svg?still=1">
-      <source media="(prefers-reduced-motion: no-preference)" srcset="docs/showcase/coast-sun.svg#drive">
-      <img src="docs/showcase/coast-sun.svg?still=1" width="100%" alt="LapPatch · Drive the number 77 coupe on Sunset Coast">
-    </picture>
-  </a>
+  <a href="https://a842869143-source.github.io/lappatch/?lang=en"><img src="docs/arcade.webp" width="100%" alt="LapPatch · Windpost, Salt Moon, Briar Keep and Tideglass"></a>
 </p>
 
-<h3 align="center">Playtest like xQc</h3>
-<p align="center">Drive for eight seconds. Replay the same inputs after every AI edit.</p>
-
+<h2 align="center">Make games with xQc Playtest</h2>
+<p align="center">Tell Codex what you want to play. Replay the same moves after a change.</p>
 <p align="center">
-  <a href="https://a842869143-source.github.io/lappatch/?lang=en"><img src="docs/showcase/drive-en.svg" alt="Test drive" width="114"></a>&nbsp;
-  <a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip"><img src="docs/showcase/skill-en.svg" alt="Get the xqc-playtest coding skill" width="114"></a>
+  <a href="https://a842869143-source.github.io/lappatch/?lang=en"><img src="docs/showcase/play-en.svg" width="114" alt="Play now"></a>&nbsp;
+  <a href="https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip"><img src="docs/showcase/skill-en.svg" width="114" alt="Download skill"></a>
 </p>
-
 <p align="center">
-  <a href="README.md">中文</a> &nbsp;·&nbsp; <a href="https://a842869143-source.github.io/lappatch/?lang=en&amp;lab=suite">Retest</a> &nbsp;·&nbsp; <a href="https://a842869143-source.github.io/lappatch/?lang=en&amp;lab=coast">Map</a> &nbsp;·&nbsp; <a href="https://www.bilibili.com/video/BV1x3UszQE9f/">Demo</a>
+  <a href="README.md">中文</a> &nbsp;·&nbsp;
+  <a href="https://a842869143-source.github.io/lappatch/?lang=en&amp;connect=1">My game</a> &nbsp;·&nbsp;
+  <a href="https://a842869143-source.github.io/lappatch/examples/farm/?lang=en">Play the farm</a> &nbsp;·&nbsp;
+  <a href="https://github.com/a842869143-source/lappatch/releases/latest/download/Playtest.html">Offline</a>
 </p>
 
-## A higher score, a new miss
+> $xqc-playtest Build a small farming game. Let me sow, water, sleep and harvest. Let beginners buy the second field sooner. Never pay twice for the same harvest. Keep a different opening for verification.
 
-> I let go and the car keeps sliding. Keep the speed and steering feel.
+We used this brief to build [Six Days Before Frost](examples/farm/README.md). The first version had no winning path. Dropping the field price from 6 grain to 4 let players expand a day earlier in both openings. A second harvest on the same day paid nothing.
 
-Three Codex sessions each tried a fix. Setup C glides the shortest distance and clears the demo. Let go 0.2 seconds earlier on every turn and it clears only the middle gate.
+**[Play a round](https://a842869143-source.github.io/lappatch/examples/farm/?lang=en)**. Press `1 2 5 3 1 2 5 3 4` and choose **Add replay**. Compare prices 6 and 4 to see whether your ninth input buys the second plot. [Download the game with its test panel](https://github.com/a842869143-source/lappatch/releases/latest/download/Frost.zip)
 
-[Change Coast from 65 to 69 ms](https://a842869143-source.github.io/lappatch/?lang=en&lab=suite) and replay three laps. You gain two gates on the second lap and lose the last gate on the third. **Click the card to inspect frame 374.**
+**[Inspect five field prices](https://a842869143-source.github.io/lappatch/?lang=en&demo=farm)**. Select turn 7 in the script to see the grain balance and field count. Scripted turns group several actions together.
 
-<p align="center">
-  <a href="https://a842869143-source.github.io/lappatch/?lang=en&amp;lab=suite">
-    <img src="docs/showcase/retest.en.webp" width="720" alt="Retest card. Two gains and one loss take the total from 7 to 8. Click to replay the late hold.">
-  </a>
-</p>
+## Install the skill
 
-Both cars receive identical inputs. The car on the left passes at **27.95%** from the center. The car on the right misses at **28.29%**. The limit is **28%** of half the road width. In the retest table, tap a **+** to see a gain. Tap **−** to revisit the loss. With a longer list, select the loss count to cycle through regressions.
+1. [Download xqc-playtest.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip). Extract it into your project so the entry point is `.agents/skills/xqc-playtest/SKILL.md`. Check for an existing copy before replacing it.
+2. Open Codex in the project. Type `$xqc-playtest` and describe the game. If you already have one, explain what feels wrong and what to preserve. [Codex skill locations](https://developers.openai.com/codex/skills/)
+3. Play a round. Point to a problem. The skill guides your coding agent to capture the old behavior, replay identical actions and look for new failures. [Read the skill](skills/xqc-playtest/SKILL.md) · [Prompts for more genres](skills/xqc-playtest/references/games.md)
 
-**Can Coast alone clear all nine?** Try **Find a clean setup**. At 165 ms of Turn, all 621 Coast values miss at least one gate. Allow Turn to change and you have a choice.
+Or [open the workshop](https://a842869143-source.github.io/lappatch/?lang=en&game=jump) and choose **Play**. After a round, choose **Review**. Under **Export & share**, get a playable ZIP with source, current settings, actions and local tests.
 
-- [**Least Turn change**](https://a842869143-source.github.io/lappatch/?lang=en&lab=suite&setup=170-72-220) · At 170 ms of Turn, only **72 ms** of Coast passes. Maximum offset is 27.9991%. Mean glide is 7.4%.
-- [**Widest Coast range**](https://a842869143-source.github.io/lappatch/?lang=en&lab=suite&setup=184-88-220) · At 184 ms of Turn, **83–93 ms** of Coast passes. Try 88 ms for a maximum offset of 27.68% and mean glide of 9.0%.
+[![Windpost. The ghost drops off the ledge. The new jump saves the landing but clips the low arch.](docs/arcade.en.jpg)](https://a842869143-source.github.io/lappatch/?lang=en&game=jump)
 
-Both clear 9/9 on [these scripted inputs](METHOD.md). Both change the steering response the driver wanted to keep. Try driving them to decide if the trade is worth it.
+## Pick a game and break it
 
-## Your turn
+| Play | Improve | Preserve |
+| --- | --- | --- |
+| [Windpost · Platformer](https://a842869143-source.github.io/lappatch/?lang=en&game=jump) | Jump six frames late | Clear the low arch |
+| [Salt Moon · Shooter](https://a842869143-source.github.io/lappatch/?lang=en&game=orbit) | Hit three ships in a burst | Save enough charge for the return |
+| [Briar Keep · Cards](https://a842869143-source.github.io/lappatch/?lang=en&game=duel) | Win a rush one turn sooner | Keep two slashes playable in a row |
+| [Tideglass · Puzzle](https://a842869143-source.github.io/lappatch/?lang=en&game=prism) | Light the far beacon | Keep relay power at 17 or below |
+| [Six Days Before Frost · Farming](https://a842869143-source.github.io/lappatch/examples/farm/?lang=en) | Expand one day sooner | Prevent repeat harvest payouts |
+| [Sunset Coast · Racing](https://a842869143-source.github.io/lappatch/drive.html?lang=en) | Shorten the glide on release | Clear the gates on three recordings |
 
-1. [Open the track](https://a842869143-source.github.io/lappatch/?lang=en) and press **Drive** or <kbd>R</kbd>. Steer with <kbd>←</kbd> <kbd>→</kbd>, <kbd>A</kbd> <kbd>D</kbd> or the on-screen arrows. The white marker predicts your position at the next gate if you let go now. Release in the green zone. Press <kbd>H</kbd> to hide the guide.
-2. Retry a miss or [take over at five seconds](https://a842869143-source.github.io/lappatch/?lang=en&drill=rescue) to rescue the last gate. The timer starts when you steer. Choose **Coast** to roll straight first.
-3. Choose **Save lap**, then **Tune**. Try “I keep sliding.” Preview the measured change before applying it. In **Retest → Mine**, inspect a gate or save a scorecard.
+The card example scores **2/4** before and after. The attack wins a rush but breaks the second-turn combo. Click the red minus to see the lost move. Try **Find a better setting**. Lock energy cost and see whether changing damage alone clears every check.
 
-[![Drive Sunset Coast. The timeline shows steering and release timing. Switch between Compare, Tune, Retest and Handoff.](docs/workbench.en.jpg)](https://a842869143-source.github.io/lappatch/?lang=en)
+The first four use the portable toolkit and can be exported from the browser or initialized locally. The independent farming game plugs into the [portable test panel](skills/xqc-playtest/references/panel.md). Racing retains its [original lab](docs/RACING.en.md), [shared replays](https://a842869143-source.github.io/lappatch/?lang=en&lab=suite), [coast map](https://a842869143-source.github.io/lappatch/?lang=en&lab=coast) and file formats.
 
-<details>
-<summary><strong>How does a single frame cost two gates?</strong></summary>
+## Test your own game
 
-[Release every key 11 frames early](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L27.N84.R53.N79.L53.N149&p=165-65-220&cut=11&vs=B&f=116&night=1) and all three clear the course. Go one frame earlier and C only clears the middle gate.
+**Your game defines success.** Connect three calls to the real model. Reset a world, step it with actions and observe the result. Actions can represent button edges, stick vectors, cards, tower placement, dialogue choices or simultaneous player commands.
 
-[![Open frame 116. B clears the first gate at 26.55% offset. C misses at 28.31%.](docs/showcase/frame-116.en.webp)](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L27.N84.R53.N79.L53.N149&p=165-65-220&cut=12&vs=B&f=116&night=1)
-
-[Inspect frame 116](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L27.N84.R53.N79.L53.N149&p=165-65-220&cut=12&vs=B&f=116&night=1). The white tick marks the limit, **28%** of half the road width. C misses by **0.31 percentage points**. Press **−** beside **Let go early** to see that gate turn green.
-
-| Setup · ms | Demo | 12 early |
-| --- | :---: | :---: |
-| Stock · 475 | 1/3 | 3/3 |
-| A · 100 | 3/3 | 3/3 |
-| B · 83 | 3/3 | 3/3 |
-| C · 65 | 3/3 | 1/3 |
-
-The three sessions used the same model. After seeing the answers, we moved each release earlier by one frame at a time. The first split came at 12 frames, or 0.2 seconds at 60 Hz. These two scripted runs cannot predict which setup players will prefer.
-
-[Reproduce the experiment](METHOD.md) · [Simulation](physics.js) · [Artwork](coast.js)
-
-</details>
-
-<details>
-<summary><strong>Why 69 ms?</strong></summary>
-
-[Change C from 65 to 69 ms](https://a842869143-source.github.io/lappatch/?lang=en#r=N35.L27.N84.R53.N79.L53.N149&p=165-69-220&cut=12&vs=C&f=116). With the same 12-frame cut, the score goes from **1/3 to 3/3**. The car also glides farther after release, from 6.4% to 6.9% of half the road width. Release one more frame early and 69 ms loses two gates again.
-
-[![Open the coast map. The demo clears every gate at 69–381 ms through 12 frames early, 88–381 ms through 13 and 209–381 ms through 18.](docs/showcase/map-en.svg)](https://a842869143-source.github.io/lappatch/?lang=en&lab=coast)
-
-[Open the coast map](https://a842869143-source.github.io/lappatch/?lang=en&lab=coast) and move **Release up to** from **12** to **18**. Each range clears every gate at every timing from zero up to that limit. Enter **68** and **69** to see the difference at the first gate. Try the [one-number challenge](https://a842869143-source.github.io/lappatch/?lang=en&drill=tune).
-
-</details>
-
-## Hand this moment to a coding agent
-
-Choose **Handoff → Export playable ZIP**. Extract it and open `index.html` at the selected frame. The replay and setup live in `garage.js`. The feedback, comparison and test steps are in `GOAL.md`.
-
-The optional [xqc-playtest skill](https://github.com/a842869143-source/lappatch/releases/latest/download/xqc-playtest.zip) asks an agent to build a playable slice, replay your inputs and change one condition to see where the fix breaks. Put the extracted `xqc-playtest` folder in `$CODEX_HOME/skills/`, typically `~/.codex/skills/`. Try this in a new Codex session in the project folder.
-
-```text
-$xqc-playtest The car glides too far after release.
-Keep the speed when I hold the key.
-Replay my lap. Which gates did we gain or lose?
-If Turn has to change, explain the cost first.
-```
-
-[Read the skill](skills/xqc-playtest/SKILL.md) · [Three exercises](skills/xqc-playtest/references/rounds.md) · [Try it on a search box](examples/search/README.md)
-
-## Run it in a terminal
-
-Use Node.js 24 in the repository or the exported game. These commands need no packages.
-
-```sh
-node check.cjs --suite --tune 165-69-220 --search
-node check.cjs --suite --tune 170-72-220 --strict
-node check.cjs --suite --tune 165-69-220 --markdown
-```
-
-The first command shows the regression at frame 374 and two possible fixes. The second checks one of them. The last prints a score table for GitHub. To check your own laps, export `LapPatch-laps.json` from **Library**, place it in the project and run `node check.cjs --suite LapPatch-laps.json --strict --json`.
-
-With `--strict`, losing a previously cleared gate returns 1 even if the total went up. No new misses returns 0. Invalid input returns 2. [CLI details and contributing](CONTRIBUTING.md)
-
-<details>
-<summary><strong>Offline play, controls and sharing</strong></summary>
-
-[Download LapPatch.html](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.html) for offline play and export. To edit the default game, unpack [LapPatch.zip](https://github.com/a842869143-source/lappatch/releases/latest/download/LapPatch.zip). Serve the source folder over HTTP to export again, or paste the replay link into **Retest → Library** in the standalone HTML.
-
-Use <kbd>?</kbd> for help, <kbd>K</kbd> to play or pause, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to jump to a gate, <kbd>,</kbd> and <kbd>.</kbd> to step through frames, <kbd>F</kbd> to focus and <kbd>Esc</kbd> to exit. Dashed blue shows the reference. Solid orange shows the current setup. Cycle between 1×, 0.5× and 0.25×. Pause and choose **Take over** to keep earlier inputs.
-
-| What you share | What travels with it |
+| Your project | Start here |
 | --- | --- |
-| Replay link | This lap’s inputs, cut, setup, reference, scene, language and frame |
-| Retest card or table | Settings and scores. Built-in tables include a link to rerun the fixtures |
-| Project ZIP | Game source, current replay, tune, task and written feedback |
-| Library JSON | Up to eight saved laps, excluding feedback |
+| HTML / JavaScript | [Mount the panel with two scripts](skills/xqc-playtest/references/panel.md) · [Record actions and write checks](skills/xqc-playtest/references/protocol.md) |
+| Python / Godot 4 / C# | [Generate a plan and run it in the original engine](skills/xqc-playtest/references/engines.md) |
+| Other engines | Read the plan and return two independent observation sequences to the same scorer |
+| Prefer to start from a prompt? | [Generate one for your project](https://a842869143-source.github.io/lappatch/?lang=en&connect=1) and give it to Codex with the skill installed |
 
-The browser stores a lap when you choose **Save lap** or confirm an import. Matching raw inputs, cut and setup use one slot. Export JSON before clearing browser data or changing devices. If storage fails, a warning tells you to export before leaving. Preview uses local rules and needs no API key. Check `GOAL.md` before sharing a ZIP.
+From the extracted `xqc-playtest` directory, use Node.js 20 or newer. No npm packages are required.
 
-[Original comparison](docs/race.gif) · [Releases and checksums](https://github.com/a842869143-source/lappatch/releases/latest)
+**For your own browser game**, run `node scripts/playtest.cjs init Testing --engine javascript`. Load `replay.js` and `panel.js` on your development page and call `Playtest.mount`. The [farm integration](examples/farm/farm.js) captures input, checks the live outcome and restarts with chosen parameters. Keep your own renderer and controls.
+
+[![The farm and its portable test panel. The second plot takes the grain balance from four to zero.](docs/frost.en.jpg)](https://a842869143-source.github.io/lappatch/examples/farm/?lang=en)
+
+**For a playable starter**, `demo` illustrates a regression. `init` creates a game with all built-in checks passing and protects that setup as your next baseline.
+
+~~~sh
+node scripts/playtest.cjs demo duel --search
+node scripts/playtest.cjs init MyGame --game duel
+cd MyGame
+node playtest.cjs run suite.json ./game.js --save before.json --check-defaults --require-all
+~~~
+
+Play `MyGame/index.html`. In the same terminal, try increasing damage from 5 to 6 with energy cost held at its original value. Use the same workflow after editing `game.js`.
+
+~~~sh
+node playtest.cjs run suite.json ./game.js --before before.json --set damage=6 --lock cost --strict --search --save runs.json
+~~~
+
+Use **Open test file** to inspect `runs.json`. Choose **Compare an earlier run** to load `before.json`. Scrub actions and values, or switch between measured settings. `--set` is temporary. After adopting an actual change, use `--check-defaults` to compare ordinary launch settings against the trial.
+
+<details>
+<summary><strong>What the results mean</strong></summary>
+
+- Each check stands on its own. `--strict` exits 1 on a newly lost check. `--require-all` exits 1 on any miss. Invalid data or repeat disagreement exits 2.
+- Search covers only the specified grid. Eligible settings preserve every previously passing tuning check. More passes rank first, followed by smaller changes. Verification cases stay out of ranking. Reject a recommendation that regresses on verification.
+- These examples use scripted actions. Test feel, visuals, actual device latency and networking separately. The dash example has been compared across Godot, Python and .NET. The Unity editor entry is provided but has not been run in Unity.
+- Actions, projects and raw results may include game state. Files are processed locally. Review them before sharing and run only trusted adapters.
 
 </details>
 
----
+[Tests and contributions](CONTRIBUTING.md) · [Report a problem](https://github.com/a842869143-source/lappatch/issues/new?template=replay.yml) · [Releases and checksums](https://github.com/a842869143-source/lappatch/releases/latest) · [Original racing video](https://www.bilibili.com/video/BV1x3UszQE9f/)
 
-**Found another way to miss?** [File a replay report](https://github.com/a842869143-source/lappatch/issues/new?template=replay.yml). Tell us when it felt wrong and what you would keep.
-
-Inspired by xQc’s [driving feedback](https://www.youtube.com/watch?v=TX7pBc03TPs&t=503s) and [five-team challenge](https://www.youtube.com/watch?v=WExBE9BEEzc&t=10s). The [Mandarin demo](https://www.bilibili.com/video/BV1x3UszQE9f/) shows the original interface. This independent, AI-assisted project has no affiliation with xQc.
-
-[MIT](LICENSE) · Original vehicle and track. The [Barlow Semi Condensed](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) font subset and SIL OFL 1.1 license are embedded in [style.css](style.css).
+[MIT](LICENSE) · Independent, AI-assisted project inspired by an xQc [public playtest](https://www.youtube.com/watch?v=jNshDparTv8&t=8322s). No affiliation or endorsement. Original games and artwork. Font license in [room.css](skills/xqc-playtest/assets/room.css).

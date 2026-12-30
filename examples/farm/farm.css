@@ -1,0 +1,58 @@
+*{box-sizing:border-box}
+:root{--ink:#183f35;--green:#236551;--gold:#ffcf73;--rim:#d4d8c7;color-scheme:light}
+body{background:#f6f3e9;color:var(--ink);margin:0;font:15px/1.55 "Segoe UI",system-ui,"Microsoft YaHei",sans-serif}
+a{color:inherit;text-decoration:none;font-weight:640}
+a:hover{text-decoration:underline}
+button,select{font:inherit;color:inherit;background:#fffdf6;cursor:pointer;min-width:0;border:1px solid var(--rim);border-radius:9px;min-height:40px;padding:6px 12px}
+button{font-weight:650}
+button:hover:not(:disabled),select:hover{border-color:var(--green)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.6}
+:focus-visible{outline:3px solid #c25923;outline-offset:3px}
+header,main{width:min(1184px,93%);margin:0 auto}
+header,.title,.stats,.note,.tape,#plots{display:flex;align-items:center;gap:12px}
+header{min-height:72px;gap:24px;border-bottom:1px solid var(--rim);font-size:14px}
+header .back{margin-right:auto;font-weight:800;font-size:17px}
+header #language{border:1px solid var(--rim);border-radius:7px;padding:5px 10px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(344px,33%,385px);padding:30px 0 45px;gap:clamp(24px,3vw,42px)}
+article,aside{min-width:0}h1,p{margin:0}
+.title,.note,.tape{justify-content:space-between}
+h1{font:800 clamp(32px,3.5vw,52px)/1.2 Georgia,"Songti SC","SimSun",serif;letter-spacing:-.025em}
+:lang(zh) h1{letter-spacing:.02em}
+#goal{font-size:16px;margin:8px 0 19px;color:#405e4f}
+.picture{border-radius:20px;position:relative;overflow:hidden;background:#d3e2c9;isolation:isolate}
+canvas{width:100%;display:block;aspect-ratio:2}
+.stats,#plots,#ending{position:absolute;inset:0}
+.stats{align-items:flex-start;justify-content:center;padding:14px;gap:8px}
+.stats span,#plots span{color:#fffcef;background:#193c32f0;font-weight:650;padding:5px 13px;border-radius:100px;box-shadow:0 1px 2px #443c2618;line-height:1.5}
+.stats span:first-child{background:#ffdd8c;color:#463518}
+#plots{top:auto;bottom:6%;justify-content:space-between;padding:0 20%}
+#plots span{border-radius:8px;background:#412c1bdd;font-size:13px}
+#ending{background:#112f27ce;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#ffdc85;font-weight:700}
+#ending strong{font:800 clamp(24px,3.2vw,44px)/1.2 Georgia,"Songti SC","SimSun",serif}
+#ending button{background:var(--gold);color:var(--ink);border:0}
+[hidden]{display:none!important}
+.note{padding:9px 0;min-height:62px}
+#news{font-weight:600}
+#restart{flex:none;padding:0 4px;background:none;border:0;color:var(--green);white-space:nowrap}
+.deck{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.deck button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:58px;padding:7px 3px;line-height:1.3}
+.deck button.focus{background:var(--green);border-color:var(--green);color:#fffdf6}
+.deck button:disabled{opacity:.7}
+.deck svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#tip,#guide,#help,#feedback{font-size:13px;color:#526654;line-height:1.7;margin-top:12px}
+#help{font-weight:670;color:var(--green);display:inline-block;margin-top:6px}
+#feedback{font-weight:600}
+.tape{border-top:1px solid var(--rim);margin-top:20px;padding-top:16px}
+.tape span{margin-right:auto;font-size:14px;font-weight:600}
+#record{background:var(--gold);border-color:#eab45a}#record:disabled{background:var(--rim);border-color:var(--rim)}
+@media(max-width:960px){main{grid-template-columns:1fr;width:min(91%,730px);padding-top:24px}header{width:min(91%,730px);min-height:60px}}
+@media(max-width:620px){header{gap:15px;font-size:13px}header .back{font-size:15px}main{padding-top:17px;gap:15px}.title{flex-wrap:wrap;gap:8px}.title select{font-size:13px}h1{font-size:29px}
+ .deck button{flex-direction:column;gap:4px;font-size:13px;min-height:68px}
+ .deck{gap:5px}#goal{margin:6px 0 12px;font-size:14px}
+ .picture{border-radius:13px}.stats{padding:7px;gap:4px}
+ .stats span,#plots span{font-size:11px;padding:3px 7px}#plots{bottom:4%;padding:0 15%}
+ .note{font-size:14px;min-height:56px;padding:5px 0}.tape{flex-wrap:wrap;gap:7px;margin-top:14px;padding-top:12px}
+ .tape span{width:100%}.tape select{flex:auto}.tape button,.tape select{font-size:13px;padding:6px 8px}
+}
+@media(max-width:390px){header{gap:10px}header #language{padding:4px 6px}.deck button{font-size:12px}.title select{min-height:35px}}

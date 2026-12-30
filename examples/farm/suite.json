@@ -1,0 +1,752 @@
+{
+  "format": "lappatch-suite/1",
+  "game": "wheat",
+  "clock": {
+    "unit": "turn"
+  },
+  "base": {
+    "price": 6
+  },
+  "trial": {
+    "price": 6
+  },
+  "grid": {
+    "price": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "cases": [
+    {
+      "id": "dry-field",
+      "role": "tune",
+      "seed": 42,
+      "source": "scripted",
+      "steps": 16,
+      "events": [
+        [
+          1,
+          "buy"
+        ],
+        [
+          1,
+          "sow"
+        ],
+        [
+          1,
+          "water"
+        ],
+        [
+          2,
+          "night"
+        ],
+        [
+          2,
+          "harvest"
+        ],
+        [
+          3,
+          "harvest"
+        ],
+        [
+          3,
+          "harvest"
+        ],
+        [
+          4,
+          "buy"
+        ],
+        [
+          4,
+          "buy"
+        ],
+        [
+          4,
+          "sow"
+        ],
+        [
+          4,
+          "water"
+        ],
+        [
+          4,
+          "harvest"
+        ],
+        [
+          5,
+          "night"
+        ],
+        [
+          5,
+          "harvest"
+        ],
+        [
+          6,
+          "harvest"
+        ],
+        [
+          6,
+          "harvest"
+        ],
+        [
+          7,
+          "buy"
+        ],
+        [
+          7,
+          "buy"
+        ],
+        [
+          7,
+          "sow"
+        ],
+        [
+          7,
+          "water"
+        ],
+        [
+          7,
+          "harvest"
+        ],
+        [
+          8,
+          "night"
+        ],
+        [
+          8,
+          "harvest"
+        ],
+        [
+          9,
+          "harvest"
+        ],
+        [
+          9,
+          "harvest"
+        ],
+        [
+          10,
+          "buy"
+        ],
+        [
+          10,
+          "buy"
+        ],
+        [
+          10,
+          "sow"
+        ],
+        [
+          10,
+          "water"
+        ],
+        [
+          10,
+          "harvest"
+        ],
+        [
+          11,
+          "night"
+        ],
+        [
+          11,
+          "harvest"
+        ],
+        [
+          12,
+          "harvest"
+        ],
+        [
+          12,
+          "harvest"
+        ],
+        [
+          13,
+          "buy"
+        ],
+        [
+          13,
+          "buy"
+        ],
+        [
+          13,
+          "sow"
+        ],
+        [
+          13,
+          "water"
+        ],
+        [
+          13,
+          "harvest"
+        ],
+        [
+          14,
+          "night"
+        ],
+        [
+          14,
+          "harvest"
+        ],
+        [
+          15,
+          "harvest"
+        ],
+        [
+          15,
+          "harvest"
+        ],
+        [
+          16,
+          "night"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "no-credit",
+          "at": 1,
+          "metric": "grain",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "id": "ready-to-grow",
+          "at": 1,
+          "metric": "wet",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "id": "harvest-day-2",
+          "at": 2,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "first-harvest-2",
+          "at": 2,
+          "metric": "earned",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "repeat-harvest-2",
+          "at": 3,
+          "metric": "earned",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "nonnegative-2",
+          "at": 4,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "too-early",
+          "at": 4,
+          "metric": "plots",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "id": "harvest-day-3",
+          "at": 5,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 3
+        },
+        {
+          "id": "first-harvest-3",
+          "at": 5,
+          "metric": "earned",
+          "op": "eq",
+          "value": 4
+        },
+        {
+          "id": "repeat-harvest-3",
+          "at": 6,
+          "metric": "earned",
+          "op": "eq",
+          "value": 4
+        },
+        {
+          "id": "nonnegative-3",
+          "at": 7,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "expand",
+          "at": 7,
+          "metric": "bought",
+          "op": "eq",
+          "value": 3
+        },
+        {
+          "id": "sow-both",
+          "at": 7,
+          "metric": "wet",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "harvest-day-4",
+          "at": 8,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 4
+        },
+        {
+          "id": "nonnegative-4",
+          "at": 10,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "max-plots",
+          "at": 10,
+          "metric": "plots",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "harvest-day-5",
+          "at": 11,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 5
+        },
+        {
+          "id": "nonnegative-5",
+          "at": 13,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "harvest-day-6",
+          "at": 14,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 6
+        },
+        {
+          "id": "finish",
+          "at": 16,
+          "metric": "result",
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "id": "retained",
+          "at": 16,
+          "metric": "grain",
+          "op": "gte",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "spring-shower",
+      "role": "verify",
+      "seed": 43,
+      "source": "scripted",
+      "steps": 16,
+      "events": [
+        [
+          1,
+          "buy"
+        ],
+        [
+          1,
+          "sow"
+        ],
+        [
+          2,
+          "night"
+        ],
+        [
+          2,
+          "harvest"
+        ],
+        [
+          3,
+          "harvest"
+        ],
+        [
+          3,
+          "harvest"
+        ],
+        [
+          4,
+          "buy"
+        ],
+        [
+          4,
+          "buy"
+        ],
+        [
+          4,
+          "sow"
+        ],
+        [
+          4,
+          "water"
+        ],
+        [
+          4,
+          "harvest"
+        ],
+        [
+          5,
+          "night"
+        ],
+        [
+          5,
+          "harvest"
+        ],
+        [
+          6,
+          "harvest"
+        ],
+        [
+          6,
+          "harvest"
+        ],
+        [
+          7,
+          "buy"
+        ],
+        [
+          7,
+          "buy"
+        ],
+        [
+          7,
+          "sow"
+        ],
+        [
+          7,
+          "water"
+        ],
+        [
+          7,
+          "harvest"
+        ],
+        [
+          8,
+          "night"
+        ],
+        [
+          8,
+          "harvest"
+        ],
+        [
+          9,
+          "harvest"
+        ],
+        [
+          9,
+          "harvest"
+        ],
+        [
+          10,
+          "buy"
+        ],
+        [
+          10,
+          "buy"
+        ],
+        [
+          10,
+          "sow"
+        ],
+        [
+          10,
+          "water"
+        ],
+        [
+          10,
+          "harvest"
+        ],
+        [
+          11,
+          "night"
+        ],
+        [
+          11,
+          "harvest"
+        ],
+        [
+          12,
+          "harvest"
+        ],
+        [
+          12,
+          "harvest"
+        ],
+        [
+          13,
+          "buy"
+        ],
+        [
+          13,
+          "buy"
+        ],
+        [
+          13,
+          "sow"
+        ],
+        [
+          13,
+          "water"
+        ],
+        [
+          13,
+          "harvest"
+        ],
+        [
+          14,
+          "night"
+        ],
+        [
+          14,
+          "harvest"
+        ],
+        [
+          15,
+          "harvest"
+        ],
+        [
+          15,
+          "harvest"
+        ],
+        [
+          16,
+          "night"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "no-credit",
+          "at": 1,
+          "metric": "grain",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "id": "ready-to-grow",
+          "at": 1,
+          "metric": "wet",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "id": "harvest-day-2",
+          "at": 2,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "first-harvest-2",
+          "at": 2,
+          "metric": "earned",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "repeat-harvest-2",
+          "at": 3,
+          "metric": "earned",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "nonnegative-2",
+          "at": 4,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "too-early",
+          "at": 4,
+          "metric": "plots",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "id": "harvest-day-3",
+          "at": 5,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 3
+        },
+        {
+          "id": "first-harvest-3",
+          "at": 5,
+          "metric": "earned",
+          "op": "eq",
+          "value": 4
+        },
+        {
+          "id": "repeat-harvest-3",
+          "at": 6,
+          "metric": "earned",
+          "op": "eq",
+          "value": 4
+        },
+        {
+          "id": "nonnegative-3",
+          "at": 7,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "expand",
+          "at": 7,
+          "metric": "bought",
+          "op": "eq",
+          "value": 3
+        },
+        {
+          "id": "sow-both",
+          "at": 7,
+          "metric": "wet",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "harvest-day-4",
+          "at": 8,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 4
+        },
+        {
+          "id": "nonnegative-4",
+          "at": 10,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "max-plots",
+          "at": 10,
+          "metric": "plots",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "id": "harvest-day-5",
+          "at": 11,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 5
+        },
+        {
+          "id": "nonnegative-5",
+          "at": 13,
+          "metric": "grain",
+          "op": "gte",
+          "value": 0
+        },
+        {
+          "id": "harvest-day-6",
+          "at": 14,
+          "metric": "lastHarvest",
+          "op": "eq",
+          "value": 6
+        },
+        {
+          "id": "finish",
+          "at": 16,
+          "metric": "result",
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "id": "retained",
+          "at": 16,
+          "metric": "grain",
+          "op": "gte",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "drought",
+      "role": "verify",
+      "seed": 42,
+      "source": "scripted",
+      "steps": 7,
+      "events": [
+        [
+          1,
+          "sow"
+        ],
+        [
+          1,
+          "night"
+        ],
+        [
+          2,
+          "night"
+        ],
+        [
+          3,
+          "night"
+        ],
+        [
+          4,
+          "night"
+        ],
+        [
+          5,
+          "night"
+        ],
+        [
+          6,
+          "night"
+        ],
+        [
+          7,
+          "harvest"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "no-water-no-wheat",
+          "at": 2,
+          "metric": "ripe",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "id": "no-profit",
+          "at": 7,
+          "metric": "grain",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "id": "time-up",
+          "at": 7,
+          "metric": "result",
+          "op": "eq",
+          "value": "lost"
+        }
+      ]
+    }
+  ]
+}

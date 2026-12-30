@@ -178,7 +178,7 @@
     const raw=text.trim();
     check(raw&&!/[\s\\]/.test(raw));
     const u=raw.startsWith('#')||raw.startsWith('?')?new URL(raw,home):new URL(raw);
-    check(u.origin+u.pathname===home&&!u.username&&!u.password);
+    check([home,home+'index.html',home+'drive.html'].includes(u.origin+u.pathname)&&!u.username&&!u.password);
     for(const key of u.searchParams.keys()){
       check(['lang','lab','setup'].includes(key)&&u.searchParams.getAll(key).length===1);
     }

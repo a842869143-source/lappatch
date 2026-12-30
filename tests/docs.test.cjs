@@ -9,7 +9,7 @@ const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 
 test('README links reach real assets, supported drills and reproducible frames in both languages',()=>{
   const groups=[];
-  for(const name of ['README.md','README.en.md']){
+  for(const name of ['docs/RACING.md','docs/RACING.en.md']){
     const input=read(name);
     const links=[...input.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^)"\s]+)/g)]
       .map(m=>m[1].replaceAll('&amp;','&'));
@@ -17,10 +17,10 @@ test('README links reach real assets, supported drills and reproducible frames i
     assert.ok(local.length>=10);
     for(const target of local){
       const filename=target.split(/[?#]/)[0];
-      assert.ok(fs.statSync(path.join(root,filename)).isFile(),filename);
+      assert.ok(fs.statSync(path.join(root,path.dirname(name),filename)).isFile(),filename);
     }
     const pages=links.filter(s=>s.startsWith(P.home)).map(s=>new URL(s));
-    const lang=name==='README.md'?'zh':'en';
+    const lang=name==='docs/RACING.md'?'zh':'en';
     for(const u of pages){
       assert.equal(u.searchParams.get('lang'),lang);
       if(u.hash){
@@ -48,6 +48,41 @@ test('README links reach real assets, supported drills and reproducible frames i
   }
   assert.deepEqual(groups[0],groups[1]);
   assert.match(read('.github/ISSUE_TEMPLATE/replay.yml'),/id: reproduce/);
+});
+
+test('Workshop links cover every starter and the actual independent measurement',()=>{
+  const pages=[];
+  for(const file of ['README.md','README.en.md']){
+    const l=file==='README.md'?'zh':'en';
+    const doc=read(file);
+    const links=[...doc.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^)"\s]+)/g)].map(m=>m[1].replaceAll('&amp;','&'));
+    for(const link of links.filter(x=>!x.startsWith('https:'))){
+      const f=path.resolve(root,link.split(/[?#]/)[0]);
+      assert(f.startsWith(root+path.sep)&&fs.statSync(f).isFile(),link);
+    }
+    const urls=links.filter(x=>x.startsWith(P.home)).map(s=>new URL(s));
+    for(const u of urls)assert.equal(u.searchParams.get('lang'),l);
+    const games=urls.map(u=>u.searchParams.get('game')).filter(Boolean);
+    assert.deepEqual([...new Set(games)].sort(),['duel','jump','orbit','prism']);
+    assert.ok(urls.find(u=>u.searchParams.get('demo')==='farm'));
+    assert.ok(urls.find(u=>u.searchParams.get('connect')==='1'));
+    assert.ok(urls.find(u=>u.pathname.endsWith('/drive.html')));
+    assert.ok(urls.find(u=>u.pathname.endsWith('/examples/farm/')));
+    assert.ok(links.some(l=>l.endsWith('/Frost.zip')));
+    pages.push(urls.map(u=>{u.searchParams.delete('lang');return u.href}).sort());
+  }
+  assert.deepEqual(...pages);
+  const R=require('../skills/xqc-playtest/scripts/replay.js');
+  const actual=JSON.parse(read('docs/showcase/harvest.json'));
+  const g=require('../examples/farm/farm.cjs'),s=JSON.parse(read('examples/farm/suite.json'));
+  const plan=R.plan(s,{set:{price:4},search:true});
+  assert.deepEqual(actual,R.simulate(g,plan));
+  const viewer=R.review(plan,actual);
+  assert.equal(viewer.at(viewer.selected).summary.after,45);
+  assert.equal(viewer.frame(1,0,7).after.bought,3);
+  assert.equal(viewer.frame(1,0,7).before.bought,0);
+  assert.ok(viewer.frame(1,0,7).actions.some(e=>e[1]==='buy'));
+  assert.throws(()=>viewer.at(-1));assert.throws(()=>viewer.frame(0,0,0));
 });
 
 test('public sample library imports and demonstrates the documented regression',()=>{

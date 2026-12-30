@@ -5,12 +5,12 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { crc32 } = require('node:zlib');
 const { zip, files } = require('../kit.js');
-const { standalone, artifacts } = require('../build.cjs');
+const { standalone, artifacts, skillFiles } = require('../build.cjs');
 const lap = require('../physics.js');
 
 const read = name => fs.readFileSync(require.resolve('../' + name), 'utf8');
 const project = {
-  'index.html': read('index.html'), 'style.css': 'body { color: green; }',
+  'index.html': read('drive.html'), 'style.css': 'body { color: green; }',
   'physics.js': read('physics.js'), 'pit.js': read('pit.js'), 'lapset.js':'', 'tuning.js':'', 'lab.js':'', 'retest.js':'', 'coast.js': '', 'broadcast.js': '', 'coast-map.js':'', 'garage.js': read('garage.js'),
   'kit.js': read('kit.js'), 'app.js': 'globalThis.marker = "</ScRiPt>$&";',
   'LICENSE': '123456789', 'check.cjs': '// 回放', 'GOAL.md': '原目标 </script>'
@@ -83,13 +83,22 @@ test('stored ZIP is deterministic and preserves every source file', () => {
 
 test('release archives include only their declared sources with repeatable checksums',()=>{
   const release=artifacts();
-  assert.deepEqual(Object.keys(release),['LapPatch.html','LapPatch.zip','xqc-playtest.zip','SHA256SUMS.txt']);
+  assert.deepEqual(Object.keys(release),['Playtest.html','LapPatch.html','LapPatch.zip','xqc-playtest.zip','Frost.zip','SHA256SUMS.txt']);
   assert.deepEqual(release,artifacts());
-  const source=Object.fromEntries(files.map(f=>[f,read(f)]));
+  const source=Object.fromEntries(files.map(f=>[f,read(f==='index.html'?'drive.html':f)]));
   assert.deepEqual(unpack(release['LapPatch.zip']),source);
+  const farm=unpack(release['Frost.zip']);
+  assert.deepEqual(farm,require('../build.cjs').frostProject());
+  assert.equal(farm['game.js'],read('examples/farm/game.js'));
+  for(const file of ['index.html','check.cjs','README.md'])assert(!farm[file].includes('../../skills/'));
+  assert.deepEqual(JSON.parse(farm['index.html'].match(/id="fixtures">([\s\S]+?)<\/script>/)[1]),JSON.parse(farm['suite.json']));
   const skill=unpack(release['xqc-playtest.zip']);
-  assert.deepEqual(Object.keys(skill),['xqc-playtest/LICENSE','xqc-playtest/SKILL.md',
-    'xqc-playtest/agents/openai.yaml','xqc-playtest/references/rounds.md']);
+  assert.equal(farm['panel.js'],skill['xqc-playtest/scripts/panel.js']);
+  assert.equal(farm['replay.js'],skill['xqc-playtest/scripts/replay.js']);
+  assert.deepEqual(Object.keys(skill),skillFiles.map(f=>'xqc-playtest/'+f));
+  assert.ok(skillFiles.includes('scripts/playtest.cjs')&&skillFiles.includes('assets/native/runner.gd'));
+  assert.ok(!release['Playtest.html'].includes('<script src='));
+  assert.ok(release['Playtest.html'].includes('id="starter-files"'));
   for(const [name,data] of Object.entries(skill)){
     assert.equal(data,read(name.endsWith('/LICENSE')?'LICENSE':'skills/'+name));
   }

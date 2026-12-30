@@ -57,7 +57,9 @@
     if (location.protocol === 'file:') throw Error('Open LapPatch.html for offline export');
     const names = files.filter(name => name !== 'garage.js' && name !== 'GOAL.md');
     return Object.fromEntries(await Promise.all(names.map(async name => {
-      const response = await fetch(name, { mode: 'same-origin', cache: 'no-cache' });
+      // The main site calls this page drive.html. An exported game keeps index.html.
+      const source = name === 'index.html' && location.pathname?.endsWith('/drive.html') ? 'drive.html' : name;
+      const response = await fetch(source, { mode: 'same-origin', cache: 'no-cache' });
       if (!response.ok) throw Error('Could not load ' + name);
       return [name, await response.text()];
     })));
@@ -107,5 +109,5 @@
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { files, zip };
-  else globalThis.Kit = { download, task };
+  else globalThis.Kit = { download, task, zip };
 })();

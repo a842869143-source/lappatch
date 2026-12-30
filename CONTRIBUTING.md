@@ -1,8 +1,8 @@
 # 复现与贡献 / Contributing
 
-先[打开赛道](https://a842869143-source.github.io/lappatch/?lang=zh)，或在本机打开 `index.html`。改动前留下一条可重复的操作，记下哪一项结果要保留。遇到问题可以[提交反馈](https://github.com/a842869143-source/lappatch/issues/new?template=replay.yml)。不方便公开操作时，提供步骤、浏览器和帧号即可。
+先[打开工作台](https://a842869143-source.github.io/lappatch/?lang=zh)，或在本机打开 `index.html`，赛车入口为 `drive.html`。改动前留下一条可重复的操作，记下哪一项结果要保留。遇到问题可以[提交反馈](https://github.com/a842869143-source/lappatch/issues/new?template=replay.yml)。不方便公开操作时，提供步骤、浏览器和帧号即可。
 
-Open `index.html` directly to play. A useful [report](https://github.com/a842869143-source/lappatch/issues/new?template=replay.yml) gives the steps, expected behavior and a frame or gate. A recording is optional. Retest cards and tables show settings and results. Review any replay URL before posting. Keep personal notes, full libraries and ZIPs private.
+Open `index.html` directly to play. Open `drive.html` for racing. A useful [report](https://github.com/a842869143-source/lappatch/issues/new?template=replay.yml) gives the steps, expected behavior and a turn, move or frame. A recording is optional. Retest cards and tables show settings and results. Review any replay URL before posting. Keep personal notes, full libraries and ZIPs private.
 
 ## 在本地检查 / Local checks
 
@@ -23,7 +23,7 @@ npm install --no-save --package-lock=false playwright
 node verify.cjs --browser
 ```
 
-要测试多文件网页再次导出，在项目目录启动本地服务，访问 [http://127.0.0.1:8000](http://127.0.0.1:8000)。单文件 `dist/LapPatch.html` 直接打开就能离线导出。
+要测试多文件网页再次导出，在项目目录启动本地服务，访问 [http://127.0.0.1:8000](http://127.0.0.1:8000)。直接打开 `dist/Playtest.html` 即可离线运行工作台。`dist/LapPatch.html` 保留赛车的离线导出。
 
 To test re-export from the source tree, serve the project on loopback and open the link above. The standalone HTML can export offline.
 
@@ -31,7 +31,36 @@ To test re-export from the source tree, serve the project on loopback and open t
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-## 复测 / Replay checks
+## 通用接入 / Cross-game playtesting
+
+[独立种田示例](examples/farm/README.md) 使用 [通用面板](skills/xqc-playtest/references/panel.md)。在发布包 `Frost.zip` 中打开 `index.html` 即可离线玩。在源码目录通过上面的本地服务访问 `/examples/farm/`。面板、网页、命令行都调用同一份 `game.js`。
+
+The farm example works without the template renderer. Open `index.html` from `Frost.zip` or serve `/examples/farm/` locally. The panel, browser and terminal all call the same gameplay module.
+
+[接入协议](skills/xqc-playtest/references/protocol.md) · [Python / Godot / C#](skills/xqc-playtest/references/engines.md) · [独立种田示例](examples/farm/README.md)
+
+~~~sh
+node skills/xqc-playtest/scripts/playtest.cjs demo jump --search
+node skills/xqc-playtest/scripts/playtest.cjs demo duel --set damage=5 --lock cost --require-all
+node skills/xqc-playtest/scripts/playtest.cjs run examples/farm/suite.json ./examples/farm/farm.cjs --set price=4 --check-defaults --search --require-all
+~~~
+
+要复现实测，保留原始操作、时钟、随机种子和检查条件。`--save before.json` 记录两次运行。修改代码后用 `--before before.json` 读取旧版基准。网页的「打开测试文件」支持原始实测、报告和对应模板的测试集。原始实测可逐步检查，摘要只读。调校时不参与排名的验证场景标记为 `role: "verify"`。
+
+To compare a code change, use `--save before.json` before editing and `--before before.json` afterwards. Keep actions, clock, seeds and checks fixed. The local viewer accepts raw observations, compact reports and matching starter suites. Only raw observations allow rescoring and scrubbing. Cases with `role: "verify"` are excluded from ranking.
+
+Native checks are optional. Pass only installed runtimes. The C# smoke test needs PowerShell 7 with its bundled Newtonsoft.Json and reference assemblies. No command installs an engine. Run from the checkout and use the actual executable paths.
+
+~~~sh
+node verify-native.cjs --python python
+node verify-native.cjs --python python --godot godot --csharp pwsh
+~~~
+
+`docs/showcase/harvest.json` 是脚本输入生成的公开示例。发布时核对它与实际规则保持一致。重新生成可先对上面的种田命令加 `--save harvest-next.json`，复核后再更新示例。
+
+The public farming example contains scripted inputs. Append `--save harvest-next.json` to the farm command above to regenerate it in a new file. Check the change before replacing the fixture.
+
+## 赛车复测 / Racing checks
 
 | Command | 用途 / Purpose |
 | --- | --- |
@@ -73,6 +102,10 @@ python -m http.server 8000 --bind 127.0.0.1
 
 | Files | Responsibility |
 | --- | --- |
+| [index.html](index.html) · [room.js](skills/xqc-playtest/assets/room.js) | 工作台、回放、文件检查 / Workshop, input capture and inspector |
+| [replay.js](skills/xqc-playtest/scripts/replay.js) · [playtest.cjs](skills/xqc-playtest/scripts/playtest.cjs) | 跨玩法测试、参数选择和命令行 / Protocol, search and CLI |
+| [paint.js](skills/xqc-playtest/assets/paint.js) · [room.css](skills/xqc-playtest/assets/room.css) | 四种玩法的原创场景和主题 / Starter artwork and themes |
+| [drive.html](drive.html) · [Racing guide](docs/RACING.en.md) | 赛车独立入口和原有回放 / Classic racer and legacy links |
 | [physics.js](physics.js) · [pit.js](pit.js) | 固定步长、提前松手、预判、回放链接 / Fixed ticks, cuts, forecast, links |
 | [lapset.js](lapset.js) · [lab.js](lab.js) | 记录格式、逐门复测、浏览器存储、搜索与成绩表 / Schema, scoring, storage, search and reports |
 | [tuning.js](tuning.js) · [retest.js](retest.js) | 本地反馈试算与复测界面 / Local suggestions and retest UI |

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="40" viewBox="0 0 114 40" role="img">
+  <title>Play now</title>
+  <path fill="#ff8959" stroke="#ff9972" d="M13 1H108Q114 1 112.6 7L105.4 34Q104 39 99 39H6Q0 39 1.4 33L8.6 6Q10 1 14 1Z"/>
+  <g transform="translate(13,8)" stroke="#132039" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 6h8q4 0 5 7l1 4q-1 4-6-1H8q-5 5-6 1l1-4q1-7 5-7Z M6 11h4m-2-2v4m7-1h.2m2.8-2h.2"/>
+  </g>
+  <text x="69" y="25" text-anchor="middle" font-family="Arial,Microsoft YaHei,sans-serif" font-weight="700" font-size="13.7" fill="#132039">Play now</text>
+</svg>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f3e9">
+<meta name="description" content="六天，种两块田。用同一局操作试五种地价。Play a six-day harvest game and retest the same actions at different prices.">
+<title>霜前六日 · LapPatch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23246551' cx='20' cy='20' r='20'/%3E%3Cpath d='M20 33V21Q5 26 7 10Q18 10 20 20Q20 8 33 7Q33 22 22 22V33Z' fill='%23fac15b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="farm.css">
+</head>
+<body>
+<header><a class="back" id="home" href="../../?lang=zh">← LapPatch</a>
+ <a id="source" href="https://github.com/a842869143-source/lappatch/tree/main/examples/farm">源码</a>
+ <a id="archive" href="https://github.com/a842869143-source/lappatch/releases/latest/download/Frost.zip">下载游戏</a>
+ <a id="language" href="?lang=en" hreflang="en">EN</a>
+</header>
+<main>
+  <article>
+    <div class="title"><h1 id="title">霜前六日</h1>
+    <select id="opening" aria-label="开局"><option value="42">白原 · 晴</option><option value="43">青溪 · 雨</option></select></div>
+    <p id="goal">第 6 天过夜前，拥有 2 块田，存下 10 份粮。</p>
+    <div class="picture">
+      <canvas id="field" tabindex="0" width="1600" height="800" role="img" aria-label="麦田"></canvas>
+      <div class="stats"><span id="day"></span><span id="bin"></span><span id="owned"></span></div>
+      <div id="plots"><span></span><span></span></div>
+      <div id="ending" hidden><strong></strong><button id="again" type="button"></button></div>
+    </div>
+    <div class="note"><p id="news" role="status"></p><button type="button" id="restart"></button></div>
+    <div class="deck" role="group" aria-label="操作"></div>
+    <p id="tip"></p>
+    <div class="tape">
+      <span id="length"></span><select id="target" aria-label="复测目标"></select>
+      <button id="record" type="button"></button>
+    </div>
+    <p id="feedback" role="status"></p>
+  </article>
+  <aside><div id="panel"></div><p id="guide"></p><a id="help" href="https://github.com/a842869143-source/lappatch/blob/main/skills/xqc-playtest/references/panel.md"></a></aside>
+</main>
+<noscript>Please enable JavaScript. 请启用 JavaScript。</noscript>
+<script type="application/json" id="fixtures"></script>
+<script src="../../skills/xqc-playtest/scripts/replay.js"></script>
+<script src="../../skills/xqc-playtest/scripts/panel.js"></script>
+<script src="game.js"></script>
+<script src="landscape.js"></script>
+<script src="farm.js"></script>
+</body>
+</html>

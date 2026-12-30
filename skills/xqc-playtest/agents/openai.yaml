@@ -1,4 +1,4 @@
 interface:
   display_name: "xQc Playtest"
-  short_description: "Build from rough feedback, then replay the same inputs"
-  default_prompt: "Use $xqc-playtest to turn my feedback into a playable change and test it against the original and a harder case."
+  short_description: "Build games, replay actions and catch balance regressions"
+  default_prompt: "Use $xqc-playtest to build my game, replay real inputs, tune one mechanic and check for regressions."

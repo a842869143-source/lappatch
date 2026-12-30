@@ -1,25 +1,25 @@
 name: Replay report · 回放反馈
-description: Show a missed gate or an interaction that felt wrong. 描述一次漏门或操作问题。
+description: Report a game, replay, adapter or tuning issue. 反馈游戏、回放、接入或参数问题。
 body:
   - type: markdown
     attributes:
       value: |
-        This issue is public. A replay URL contains your steering inputs and settings. A retest table shows scores and settings. Please leave private notes, credentials, project ZIPs and full libraries out.
+        This issue is public. Please share a small example using synthetic inputs when possible. Leave out private notes, keys, project ZIPs, save files and raw observations.
 
-        这是公开反馈。回放链接含操作和调校，复测成绩表只展示成绩与参数。请勿附上隐私信息、密钥、项目 ZIP 或整个回放库。
+        这是公开反馈。尽量提供一组能复现问题的模拟操作。请勿附上私密对话、密钥、项目 ZIP、存档或完整实测文件。
   - type: textarea
     id: reproduce
     attributes:
       label: Steps or replay · 重现步骤或回放
       description: Paste a public replay, a Markdown score table or steps. Sharing a recording is optional.
-      placeholder: 复测 → 示例 → 松手 69 ms → 晚打长按 → 第 3 门
+      placeholder: 荆棘要塞 → 试用伤害 6、耗能 3 → 两次斩击 → 第 2 回合
     validations:
       required: true
   - type: textarea
     id: observation
     attributes:
       label: What happened · 实际发生了什么
-      description: Include a time, gate or frame if possible. 可以写出时间、门号或帧号。
+      description: Include a frame, turn, action or the first differing metric. 可写帧号、回合、操作或首个变化的指标。
     validations:
       required: true
   - type: textarea
@@ -31,5 +31,5 @@ body:
     id: environment
     attributes:
       label: Environment · 运行环境
-      description: Browser, OS, input device and release or page. 浏览器、系统、输入设备和使用的版本。
+      description: Game or engine, OS, input, tool version or browser. 游戏或引擎、系统、输入设备、工具版本或浏览器。
       placeholder: Chrome / Windows / keyboard / GitHub Pages
