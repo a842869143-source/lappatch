@@ -60,6 +60,19 @@ test('A new board game accepts multiple actors, analog input, empty turns and a 
   assert.equal(result.rows[0].id,'pause');
   assert.equal(result.rows[1].before,1.5);
 });
+test('near uses inclusive decimal endpoints without widening zero or large-number tolerances',()=>{
+  const g={id:'edge',reset:p=>p,step(){},observe:p=>({x:p.x})};
+  for(const [value,tolerance,edge,outside] of [
+    [.7,.1,.8,.8000000000000002],[-.7,.1,-.8,-.8000000000000002],
+    [7e-9,1e-9,8e-9,8.000000000000002e-9],[0,0,0,Number.MIN_VALUE],
+    [Number.MAX_SAFE_INTEGER,1,Number.MAX_SAFE_INTEGER-1,Number.MAX_SAFE_INTEGER-2]
+  ]){
+    const c=R.recorder('sample',1).finish(1,[{id:'band',at:1,metric:'x',op:'near',value,tolerance}]);
+    const result=R.run(g,{format:'lappatch-suite/1',game:g.id,clock:{unit:'turn'},grid:{},
+      base:{x:edge},trial:{x:outside},cases:[c]});
+    assert.deepEqual([result.summary.before,result.summary.after],[1,0]);
+  }
+});
 test('A frozen build catches a code regression even for identical parameters',()=>{
   const g=game('duel'),s=structuredClone(g.suite);
   s.trial={...s.base};

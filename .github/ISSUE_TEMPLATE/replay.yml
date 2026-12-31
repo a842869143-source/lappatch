@@ -11,7 +11,7 @@ body:
     id: reproduce
     attributes:
       label: Steps or replay · 重现步骤或回放
-      description: Paste a public replay, a Markdown score table or steps. Sharing a recording is optional.
+      description: Use Reproduce case → Copy summary in an offline report, or describe the steps. Review the text first. 可在离线报告里点「单局复现 → 复制摘要」，检查后粘贴，也可以直接写操作步骤。
       placeholder: 荆棘要塞 → 试用伤害 6、耗能 3 → 两次斩击 → 第 2 回合
     validations:
       required: true

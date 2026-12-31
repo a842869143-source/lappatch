@@ -1,4 +1,6 @@
 interface:
   display_name: "xQc Playtest"
-  short_description: "Build games, replay actions and catch balance regressions"
-  default_prompt: "Use $xqc-playtest to build my game, replay real inputs, tune one mechanic and check for regressions."
+  short_description: "Build games, test timing and replay balance changes"
+  icon_large: "./assets/mark.svg"
+  brand_color: "#FF8456"
+  default_prompt: "Use $xqc-playtest to build a playable round, record inputs, test a few variations and verify the tuning on a different scenario."

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111729">
+<meta name="description" content="雨夜，三碗面，一班末班车。安排出餐顺序，再对比同一局的三种结局。Three bowls, four minutes. Serve the last passengers and replay the same shift.">
+<title>四分钟面馆 · LapPatch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23a2342e'/%3E%3Cpath d='M5 22H43Q39 39 24 39Q8 38 5 22M17 40H31' fill='%23ffe9b6'/%3E%3Cpath d='M16 18Q12 14 16 10M24 17Q20 12 24 6M32 18Q28 14 32 10' fill='none' stroke='%23ffe9b6' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="noodle.css">
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+  <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4M11 5L4 12L11 19"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3V16M6 10L12 16L18 10M4 16V21H20V16"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M4 4V10H10M4 10A8 8 0 1 1 6 18"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6V12L16 15"/></symbol>
+  <symbol id="train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="16" rx="4"/><path d="M4 11H20M12 3V11M8 18L5 22M16 18L19 22M8 14.5H9M15 14.5H16"/></symbol>
+  <symbol id="receipt" viewBox="0 0 24 24"><path d="M5 2L8 4L12 2L16 4L19 2V22L16 20L12 22L8 20L5 22ZM9 9H15M9 14H15"/></symbol>
+  <symbol id="open" viewBox="0 0 24 24"><path d="M10 5H4V20H19V14M10 14L21 3M13 3H21V11"/></symbol>
+</svg>
+<header>
+  <a id="home" href="../../?lang=zh"><svg><use href="#back"/></svg>LapPatch</a>
+  <a id="source" href="https://github.com/a842869143-source/lappatch/tree/main/examples/noodle">源码</a>
+  <a id="archive" href="https://github.com/a842869143-source/lappatch/releases/latest/download/Noodle.zip"><svg><use href="#save"/></svg><span>下载游戏</span></a>
+  <a id="language" href="?lang=en" hreflang="en">EN</a>
+</header>
+<main>
+  <section id="shop" aria-labelledby="title">
+    <div id="scene">
+      <canvas id="windowArt" aria-hidden="true"></canvas>
+      <div id="sign">
+        <div class="brand"><h1 id="title">四分钟面馆</h1><span class="seal" aria-hidden="true">夜</span></div>
+        <p id="rules"></p>
+      </div>
+      <div id="station">
+        <div id="destination"><svg><use href="#train"/></svg><span id="stationLabel"></span>00:00</div>
+        <div class="readout"><time id="clock">23:56</time><span id="cash">¥0</span></div>
+        <div class="minutes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="orders" role="group"></div>
+    </div>
+    <div id="service">
+      <div class="note"><b id="night"></b><span id="message" role="status"></span></div>
+      <div class="actions">
+        <button id="wait"><svg><use href="#timer"/></svg><span></span><kbd>W</kbd></button>
+        <button id="retry"><svg><use href="#undo"/></svg><span></span><kbd>R</kbd></button>
+        <button id="another"><span></span><svg><use href="#arrow"/></svg><kbd>N</kbd></button>
+      </div>
+    </div>
+  </section>
+  <section id="bill" hidden aria-labelledby="billTitle">
+    <div class="billIntro">
+      <h2 id="billTitle"></h2>
+      <ol id="route"></ol>
+      <p id="takeaway"></p>
+    </div>
+    <div class="accounts">
+      <table>
+        <thead><tr><th id="extra"></th><th id="income"></th><th id="result"></th><th id="duplicate"></th></tr></thead>
+        <tbody id="comparisons"></tbody>
+      </table>
+      <div class="export">
+        <small id="privacy"></small>
+        <button id="record"><svg><use href="#save"/></svg><span></span></button>
+      </div>
+    </div>
+  </section>
+  <details id="lab">
+    <summary><svg><use href="#receipt"/></svg><span id="reportTitle"></span><span id="score"></span></summary>
+    <div class="labBody">
+      <div><p id="finding"></p><small id="scope"></small></div>
+      <div class="actions">
+        <button id="showReport" disabled><span></span><svg><use href="#open"/></svg></button>
+        <button id="saveReport" disabled><svg><use href="#save"/></svg><span></span></button>
+      </div>
+    </div>
+  </details>
+  <p id="feedback" role="status"></p>
+</main>
+<noscript>请启用 JavaScript 试玩。Please enable JavaScript to play.</noscript>
+<script type="application/json" id="fixtures"></script>
+<script src="../../skills/xqc-playtest/scripts/replay.js"></script>
+<script src="../../skills/xqc-playtest/scripts/report.js"></script>
+<script src="game.js"></script>
+<script src="art.js"></script>
+<script src="noodle.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1528">
+<meta name="description" content="布下炮台，截住三波船队。用同一套布阵比较两版规则。Defend a lighthouse and replay your defense under two sets of rules.">
+<title>灯港守夜 · LapPatch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%230c1a31' width='40' height='40' rx='12'/%3E%3Cpath d='M20 4L9 12H31ZM14 14H26L29 34H11Z' fill='%23ffd283'/%3E%3Cpath d='M14 21H26L27 26H13Z' fill='%23fb7055'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="beacon.css">
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+  <symbol id="tower" viewBox="0 0 32 32"><path d="M4 28Q8 25 12 28T20 28T28 28M9 24L12 14H20L23 24M9 14H23M12 13V8H20V13M10 8L16 3L22 8M7 10L3 8M7 13H3M25 10L29 8M25 13H29"/></symbol>
+  <symbol id="treasure" viewBox="0 0 24 24"><path d="M4 7C4 1 20 1 20 7V17C20 22 4 22 4 17ZM4 7C4 12 20 12 20 7M4 12C4 17 20 17 20 12"/></symbol>
+  <symbol id="radial" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4M11 5L4 12L11 19"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3V16M6 10L12 16L18 10M4 17V21H20V17"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M6 3V9H12M6 9A8 8 0 1 1 5 17"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3L21 12L6 21Z" fill="currentColor"/></symbol>
+  <symbol id="hold" viewBox="0 0 24 24"><path d="M6 4H9V20H6ZM15 4H18V20H15Z" fill="currentColor"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M6 21L17 3M12 4L16 8L21 10M4 13L8 17L13 19"/></symbol>
+  <symbol id="audit" viewBox="0 0 24 24"><path d="M4 5H20M4 12H20M4 19H20M10 3V7M15 10V14M9 17V21"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M5 17L12 10L19 17M5 10L12 3L19 10M12 12V21"/></symbol>
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M2 12Q5 9 8 12T14 12T22 12M2 18Q5 15 8 18T14 18T22 18M2 6Q5 3 8 6T14 6T22 6"/></symbol>
+</svg>
+<header>
+  <a id="home" href="../../?lang=zh"><svg><use href="#back"/></svg> LapPatch</a>
+  <a id="source" href="https://github.com/a842869143-source/lappatch/tree/main/examples/beacon">源代码</a>
+  <a id="archive" href="https://github.com/a842869143-source/lappatch/releases/latest/download/Beacon.zip"><svg><use href="#down"/></svg><span>下载游戏</span></a>
+  <a id="language" href="?lang=en" hreflang="en">EN</a>
+</header>
+<main>
+  <article>
+    <div class="mast">
+      <h1><svg><use href="#tower"/></svg><span id="title">灯港守夜</span></h1>
+      <div class="ledger">
+        <strong id="hp"><svg><use href="#radial"/></svg><span></span></strong>
+        <strong id="bank"><svg><use href="#treasure"/></svg><span></span></strong>
+      </div>
+    </div>
+    <div class="map" id="board">
+      <canvas id="harbor" width="1600" height="960" tabindex="0" role="img" aria-label="航道"></canvas>
+      <div id="piers" role="group" aria-label="塔位"></div>
+      <div id="status"><span id="phase"></span><span id="tally"></span></div>
+      <div id="curtain" hidden>
+        <strong id="ending"></strong><p id="conclusion"></p>
+        <div><button id="again" class="sun"></button><button id="recap"></button></div>
+      </div>
+      <div id="track"><i></i></div>
+    </div>
+    <div class="bar" id="actions">
+      <button class="sun" id="start"><svg><use href="#play"/></svg><span></span></button>
+      <button id="speed">1×</button>
+      <button id="flare"><svg><use href="#radial"/></svg><span></span></button>
+      <button id="restart"><svg><use href="#undo"/></svg><span></span></button>
+    </div>
+    <div id="review" hidden>
+      <div class="bar">
+        <button id="return"><svg><use href="#back"/></svg><span></span></button>
+        <button id="old"></button><button id="trial"></button>
+      </div>
+      <div class="seek"><span id="frame"></span><input id="scrub" type="range" min="1" max="180" aria-label="时步"><span id="delta"></span></div>
+    </div>
+    <p id="news" role="status"></p>
+    <section id="orders" aria-label="部署">
+      <div id="deck">
+        <button id="cannon" aria-pressed="true"><canvas width="144" height="144" aria-hidden="true"></canvas><span><b></b><small></small></span></button>
+        <button id="coil" aria-pressed="false"><canvas width="144" height="144" aria-hidden="true"></canvas><span><b></b><small></small></span></button>
+      </div>
+      <div class="bar" id="build">
+        <button id="sample"></button>
+        <button id="upgrade"><svg><use href="#up"/></svg><span></span></button>
+        <button id="sell"></button>
+      </div>
+    </section>
+    <div class="footer">
+      <button id="compare"><svg><use href="#wave"/></svg><span></span></button>
+      <button id="record"><svg><use href="#audit"/></svg><span></span></button>
+      <button id="how"></button>
+    </div>
+    <p id="feedback" role="status"></p>
+    <section class="hints">
+      <p id="explain"></p>
+      <div>
+        <button id="ice" hidden><svg><use href="#radial"/></svg><span></span></button>
+        <a id="integration" href="https://github.com/a842869143-source/lappatch/blob/main/skills/xqc-playtest/references/panel.md"></a>
+      </div>
+    </section>
+    <section id="lesson" hidden aria-labelledby="goal">
+      <strong id="goal"></strong><p id="lessonText"></p>
+      <div id="timings"></div><p id="inspectHint"></p><p id="caution"></p>
+    </section>
+  </article>
+  <aside>
+    <details id="lab" open><summary><svg><use href="#audit"/></svg><span id="labname"></span></summary>
+      <div id="panel"></div>
+    </details>
+  </aside>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle"></h2><p id="rules"></p><p id="keys"></p><p id="recording"></p>
+  <form method="dialog"><button id="close" class="sun"></button></form>
+</dialog>
+<noscript>请启用 JavaScript 试玩。Please enable JavaScript to play.</noscript>
+<script type="application/json" id="fixtures"></script>
+<script src="../../skills/xqc-playtest/scripts/replay.js"></script>
+<script src="../../skills/xqc-playtest/scripts/report.js"></script>
+<script src="../../skills/xqc-playtest/scripts/panel.js"></script>
+<script src="game.js"></script>
+<script src="harbor.js"></script>
+<script src="beacon.js"></script>
+</body>
+</html>

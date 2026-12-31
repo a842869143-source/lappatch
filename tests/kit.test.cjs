@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { crc32 } = require('node:zlib');
+const unpack = require('./zip-reader.cjs');
 const { zip, files } = require('../kit.js');
 const { standalone, artifacts, skillFiles } = require('../build.cjs');
 const lap = require('../physics.js');
@@ -15,37 +15,6 @@ const project = {
   'kit.js': read('kit.js'), 'app.js': 'globalThis.marker = "</ScRiPt>$&";',
   'LICENSE': '123456789', 'check.cjs': '// 回放', 'GOAL.md': '原目标 </script>'
 };
-
-// Read entries through the central directory, checking both copies of the metadata.
-function unpack(bytes) {
-  const b = Buffer.from(bytes);
-  const u32 = offset => b.readUInt32LE(offset);
-  const u16 = offset => b.readUInt16LE(offset);
-  const end = b.length - 22;
-  assert.equal(u32(end), 0x06054b50);
-  let p = u32(end + 16);
-  assert.equal(p + u32(end + 12), end);
-  const result = {};
-  for (let i = 0; i < u16(end + 10); i++) {
-    assert.equal(u32(p), 0x02014b50);
-    const local = u32(p + 42);
-    assert.equal(u32(local), 0x04034b50);
-    assert.equal(u16(local + 8), 0);
-    assert.deepEqual(b.subarray(local + 4, local + 30), b.subarray(p + 6, p + 32));
-    const length = u16(p + 28);
-    const name = b.toString('utf8', p + 46, p + 46 + length);
-    const start = local + 30 + length;
-    assert.equal(b.toString('utf8', local + 30, start), name);
-    const data = b.subarray(start, start + u32(p + 20));
-    assert.equal(data.length, u32(p + 24));
-    if (crc32) assert.equal(crc32(data), u32(p + 16));
-    if (name === 'LICENSE' && data.toString() === '123456789') assert.equal(u32(p + 16), 0xcbf43926);
-    result[name] = data.toString('utf8');
-    p += 46 + length;
-  }
-  assert.equal(p, end);
-  return result;
-}
 
 function browser(protocol, embedded) {
   let data;
@@ -83,10 +52,20 @@ test('stored ZIP is deterministic and preserves every source file', () => {
 
 test('release archives include only their declared sources with repeatable checksums',()=>{
   const release=artifacts();
-  assert.deepEqual(Object.keys(release),['Playtest.html','LapPatch.html','LapPatch.zip','xqc-playtest.zip','Frost.zip','SHA256SUMS.txt']);
+  assert.deepEqual(Object.keys(release),['Playtest.html','LapPatch.html','LapPatch.zip','xqc-playtest.zip','Frost.zip','Beacon.zip','Noodle.zip','SHA256SUMS.txt']);
   assert.deepEqual(release,artifacts());
   const source=Object.fromEntries(files.map(f=>[f,read(f==='index.html'?'drive.html':f)]));
   assert.deepEqual(unpack(release['LapPatch.zip']),source);
+  const noodle=unpack(release['Noodle.zip']);
+  assert.deepEqual(noodle,require('../build.cjs').noodleProject());
+  assert.equal(JSON.parse(noodle['suite.json']).cases.length,42);
+  const beacon=unpack(release['Beacon.zip']);
+  assert.deepEqual(beacon,require('../build.cjs').beaconProject());
+  const embedded=JSON.parse(release['Playtest.html'].match(/id="offline-games">([\s\S]+?)<\/script>/)[1]);
+  assert.deepEqual(Object.keys(embedded),['farm','beacon','noodle','race']);
+  for(const {name,files} of Object.values(embedded))assert.deepEqual(zip(files,Object.keys(files)),release[name],name);
+  for(const file of ['index.html','check.cjs','README.md'])assert(!beacon[file].includes('../../skills/'));
+  assert.deepEqual(JSON.parse(beacon['index.html'].match(/id="fixtures">([\s\S]+?)<\/script>/)[1]),JSON.parse(beacon['suite.json']));
   const farm=unpack(release['Frost.zip']);
   assert.deepEqual(farm,require('../build.cjs').frostProject());
   assert.equal(farm['game.js'],read('examples/farm/game.js'));

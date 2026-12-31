@@ -4,7 +4,7 @@
 
 解压 `Frost.zip` 后直接打开 `index.html`。在白原依次按 `1 2 5 3 1 2 5 3 4`，选「买下第二块田」后点「加入复测」。新记录的第 9 步就是这次买田。改动面板里的地价只影响复测。点「用试值重开」才开始新游戏。脚本场景的第 7 回合包含多个动作，和你手动录入的步号不同。
 
-浏览器的控制与显示在 `farm.js` 和 `landscape.js`。命令行与网页共用 `game.js`。外接面板只引入 `replay.js` 和 `panel.js` 两个脚本。仓库源码通过本地 HTTP 服务读取 `suite.json`，离线包把同一份数据嵌入了 `index.html`。
+浏览器的控制与显示在 `farm.js` 和 `landscape.js`。命令行与网页共用 `game.js`。接入面板需要 `replay.js` 和 `panel.js`，本例还加载 `report.js`，用于导出交互报告和单局测试集。仓库源码通过本地 HTTP 服务读取 `suite.json`，离线包把同一份数据嵌入了 `index.html`。
 
 ## 在终端试玩
 

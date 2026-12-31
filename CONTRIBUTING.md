@@ -33,11 +33,17 @@ python -m http.server 8000 --bind 127.0.0.1
 
 ## 通用接入 / Cross-game playtesting
 
-[独立种田示例](examples/farm/README.md) 使用 [通用面板](skills/xqc-playtest/references/panel.md)。在发布包 `Frost.zip` 中打开 `index.html` 即可离线玩。在源码目录通过上面的本地服务访问 `/examples/farm/`。面板、网页、命令行都调用同一份 `game.js`。
+[复测协议](skills/xqc-playtest/references/protocol.md) · [外接面板](skills/xqc-playtest/references/panel.md) · [操作和种子](skills/xqc-playtest/references/coverage.md) · [交互报告](skills/xqc-playtest/references/report.md) · [Python / Godot / C#](skills/xqc-playtest/references/engines.md)
 
-The farm example works without the template renderer. Open `index.html` from `Frost.zip` or serve `/examples/farm/` locally. The panel, browser and terminal all call the same gameplay module.
+| 独立示例 / Example | 本地检查 / Check | 验收目标 / Invariant |
+| --- | --- | --- |
+| [霜前六日 · Frost.zip](examples/farm/README.md) | `node examples/farm/check.cjs` | 提早购田，不重复收获 / Earlier expansion without duplicate harvests |
+| [灯港守夜 · Beacon.zip](examples/beacon/README.md) | `node examples/beacon/check.cjs` | 冰潮时机、射击预算和额外种子 / Freeze timing, ammo budget and extra seeds |
+| [四分钟面馆 · Noodle.zip](examples/noodle/README.md) | `node examples/noodle/check.cjs` | 六夜订单、逆序与重复收费 / Six nights, reverse orders and duplicate charges |
 
-[接入协议](skills/xqc-playtest/references/protocol.md) · [Python / Godot / C#](skills/xqc-playtest/references/engines.md) · [独立种田示例](examples/farm/README.md)
+三个游戏共用复测协议，各自保留真实的 `game.js`。从对应 ZIP 直接打开 `index.html`，或通过本地服务访问源码。面馆展示自定义结算表，种田和塔防展示可嵌入的通用面板。网页、命令行和报告应当对同一份操作给出相同结论。
+
+The three games share a replay protocol. Each uses its own gameplay module. Open `index.html` in a release ZIP, or use the local server for source files. Noodles has a custom results screen. The farm and tower defense examples embed the portable panel. Use matching action traces to compare browser, CLI and report output.
 
 ~~~sh
 node skills/xqc-playtest/scripts/playtest.cjs demo jump --search
@@ -59,6 +65,10 @@ node verify-native.cjs --python python --godot godot --csharp pwsh
 `docs/showcase/harvest.json` 是脚本输入生成的公开示例。发布时核对它与实际规则保持一致。重新生成可先对上面的种田命令加 `--save harvest-next.json`，复核后再更新示例。
 
 The public farming example contains scripted inputs. Append `--save harvest-next.json` to the farm command above to regenerate it in a new file. Check the change before replacing the fixture.
+
+用 `--use-defaults` 测试改动后的 JS 启动参数，或用 `--check-defaults` 核对某组试值是否与启动路径一致。发布前至少人为改坏一项检查，核对退出码、首次退步和旧版基准。对引擎接入，`verify-native.cjs` 还会比较各运行时对同一批时机变化的逐步观测。
+
+Use `--use-defaults` after editing the JS launch settings. Use `--check-defaults` to verify a specific setting matches normal startup. Test the failure path with a deliberate regression. Check exit status, first loss and frozen comparison. The optional native check also compares the same timing sweep across installed runners.
 
 ## 赛车复测 / Racing checks
 
@@ -104,6 +114,9 @@ The public farming example contains scripted inputs. Append `--save harvest-next
 | --- | --- |
 | [index.html](index.html) · [room.js](skills/xqc-playtest/assets/room.js) | 工作台、回放、文件检查 / Workshop, input capture and inspector |
 | [replay.js](skills/xqc-playtest/scripts/replay.js) · [playtest.cjs](skills/xqc-playtest/scripts/playtest.cjs) | 跨玩法测试、参数选择和命令行 / Protocol, search and CLI |
+| [bench.js](skills/xqc-playtest/assets/bench.js) · [notebook.js](skills/xqc-playtest/assets/notebook.js) | 容错练习、接手、历史和本地记录 / Timing drills, takeover, history and saves |
+| [panel.js](skills/xqc-playtest/scripts/panel.js) · [report.js](skills/xqc-playtest/scripts/report.js) | 外接面板、离线报告和单局提取 / Browser integration, offline reports and one-case extraction |
+| [gallery.js](gallery.js) | 八款游戏的入口和离线加载 / Artwork and offline game loading |
 | [paint.js](skills/xqc-playtest/assets/paint.js) · [room.css](skills/xqc-playtest/assets/room.css) | 四种玩法的原创场景和主题 / Starter artwork and themes |
 | [drive.html](drive.html) · [Racing guide](docs/RACING.en.md) | 赛车独立入口和原有回放 / Classic racer and legacy links |
 | [physics.js](physics.js) · [pit.js](pit.js) | 固定步长、提前松手、预判、回放链接 / Fixed ticks, cuts, forecast, links |

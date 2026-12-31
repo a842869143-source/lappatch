@@ -29,10 +29,10 @@ try{
     invoke(scratch,process.execPath,source,'init',name,'--engine',name);
     const cli=(...a)=>invoke(cwd,process.execPath,'playtest.cjs',...a);
     const read=f=>JSON.parse(fs.readFileSync(path.join(cwd,f),'utf8'));
-    for(const tuned of [false,true]){
-      const base=tuned?'tuned':'original';
+    const sweep=['--case','gap','--event','2','--radius','2'];
+    for(const base of ['original','tuned','timing']){
       const plan=base+'.json',runs=base+'-runs.json';
-      const opt=tuned?['--set','cooldown=3','--set','cost=3']:['--search'];
+      const opt=base==='tuned'?['--set','cooldown=3','--set','cost=3']:base==='timing'?sweep:['--search'];
       cli('plan','suite.json',...opt,'--out',plan);
       if(name==='python')invoke(cwd,exe,'-B','runner.py',plan,runs);
       if(name==='godot')invoke(cwd,exe,'--headless','--path',cwd,'--log-file',path.join(cwd,'godot.log'),'--script','runner.gd','--',plan,runs);
@@ -41,8 +41,16 @@ try{
       R.verifyRuns(read(plan),data);
       if(previous.has(base))assert.deepEqual(data,previous.get(base));
       else previous.set(base,data);
-      const report=JSON.parse(cli('score',plan,runs,'--json',...(tuned?['--before','original-runs.json','--require-all']:[])));
-      if(!tuned){
+      const flags=base==='tuned'?['--before','original-runs.json','--require-all']:
+        base==='timing'?['--source','suite.json',...sweep]:[];
+      const report=JSON.parse(cli('score',plan,runs,'--json',...flags));
+      if(base==='timing'){
+        assert.equal(report.coverage.summary.count,5);
+        assert.equal(report.coverage.summary.passed,1);
+        assert.equal(report.coverage.points.filter(p=>p.passed)[0].offset,0);
+        invoke(cwd,process.execPath,'report.js',runs,'--lang','en','--out','timing.html');
+        assert.match(fs.readFileSync(path.join(cwd,'timing.html'),'utf8'),/gap-e2-m2-s2/);
+      }else if(base==='original'){
         assert.equal(report.firstLoss.at,7);
         assert.equal(report.firstLoss.before,6);
         assert.equal(report.firstLoss.after,2);
@@ -56,7 +64,7 @@ try{
       console.log(name,base,count,'observations OK');
     }
   }
-  console.log('Dash regression and frozen retest passed in '+engines.size+' runtime(s).');
+  console.log('Dash regression, frozen retest, timing sweep and HTML export passed in '+engines.size+' runtime(s).');
 }finally{
   const actual=fs.realpathSync(scratch);
   assert.equal(path.dirname(actual),parent);

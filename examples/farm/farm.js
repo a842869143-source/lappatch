@@ -3,7 +3,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const query=new URLSearchParams(location.search);
-  const zh=(query.get('lang')||navigator.language).toLowerCase().startsWith('zh');
+  const zh=(query.get('lang')||document.querySelector('meta[name=lp-lang]')?.content||navigator.language).toLowerCase().startsWith('zh');
   const t=(a,b)=>zh?a:b;
   const actions=['sow','water','harvest','buy','night'];
   const labels={

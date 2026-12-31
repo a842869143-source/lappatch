@@ -1,6 +1,6 @@
 ---
 name: xqc-playtest
-description: Build playable games from rough ideas, record real actions, reproduce bugs and tune mechanics using same-input comparisons. Use for new games, game feel, balancing, playtest regressions, xQc-style iteration or a requested playable showdown (做游戏、手感不对、用我的操作复测、像 xQc 一样边玩边改). Works with existing projects and other interactive prototypes. Skip persona imitation and unrelated general programming.
+description: Build playable games from rough ideas, record real actions, reproduce bugs, test input timing, compare random seeds and tune mechanics using same-input comparisons. Use for new games, game feel, balancing, playtest regressions, xQc-style iteration or a requested playable showdown (做游戏、手感不对、用我的操作复测、测容错、像 xQc 一样边玩边改). Works with existing projects and other interactive prototypes. Skip persona imitation and unrelated general programming.
 ---
 
 # Make the game, then replay what mattered
@@ -36,13 +36,26 @@ node playtest.cjs run suite.json ./game.js --save before.json
 node playtest.cjs run suite.json ./game.js --before before.json --search --strict
 ~~~
 
+## Challenge the result
+
+When a run looks good but the player still has trouble, choose the smallest meaningful variation. See [input and seed tests](references/coverage.md) for commands, limits and examples.
+
+- For jumps, dodges and rhythm, move one action by a few **simulation steps** in both directions. Keep other inputs and deadlines fixed. Check the first failure, not just the average. A scripted timing window does not measure hardware latency.
+- For cards, puzzles and turn-based choices, substitute a legal move or vary a supported seed. Keep earlier moves and the goal fixed. Check later moves are still meaningful. For builders, defense and economies, hold the budget fixed and vary build timing, order or spawn seeds.
+- Use a separate preview before adding generated actions. Record skipped and illegal cases. Keep verification-only inputs out of tuning. If you expand the suite after making an edit, remeasure the original build on the expanded suite or report the new comparisons separately. Reserve a fresh case if feedback has guided further tuning.
+- The four browser starters support taking over a replay from the next step. Keep the original seed, prefix, end step and checks. Label the resulting route as mixed or generated. Named setups, autosave and undo belong to the workshop. Do not store a player's real project data without their request.
+
 ## Change one thing and retest
 
-- A test override does not change a game's startup settings. Confirm the shipped defaults through a normal launch. For a JS adapter with real `reset({},seed)` defaults, `run --check-defaults` can compare both paths.
+- A test override does not change a game's startup settings. Confirm the shipped defaults through a normal launch. For a JS adapter with real `reset({},seed)` defaults, `run --check-defaults` can compare both paths. After changing the actual defaults, use `run … --before before.json --use-defaults --strict` to measure the updated launch without silently overriding it with the old suite’s trial.
 - Alter the smallest relevant behavior. Keep the old value or a reversible patch. Lock protected parameters, keep goals and opponent inputs fixed, and compare each check. A total can improve while the game regresses. If the same build disagrees with itself, isolate nondeterminism before ranking candidates.
 - Search is bounded by the declared grid. Inspect the selected candidate on verification cases. Re-run its actual settings with `--set` and the saved baseline. The search does not apply changes. If there is no safe option, report the failing case and a useful alternative. Do not relax the threshold or move the target to hide it.
 - If the user asks for alternatives, give each the same goal and constraints. Use independent agents only when authorized. Otherwise label variants as your own. Compare equivalent input, actual end results and the cost of each choice.
 - Return to the playable build. Check input, visible response, failure and restart. A logic test alone cannot prove feel, accessibility, network quality or rendering. If the environment blocks a check, say what ran and what remains unverified. For classic LapPatch exports or non-game examples see [other rounds](references/rounds.md).
+
+## Hand off a result someone can inspect
+
+When useful, give the player a local [interactive HTML report](references/report.md) with the input, baseline, current measurements and earliest loss. Use `node report.js after.json --before before.json --out review.html` from a generated project after saving **raw runs** with `--save`. Use `scripts/report.js` from the skill. Omit `--before` for a single-build parameter comparison. Use a fresh output path. The HTML embeds the full trace. Use **Reproduce case** to copy a short summary or extract `case.json` with just that case’s raw inputs and checks. Keep verification inputs reserved. A frozen regression requires running that case on both original builds.
 
 ## Give control back
 

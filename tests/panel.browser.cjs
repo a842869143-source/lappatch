@@ -34,6 +34,11 @@ async function differentGame(p){
     root.querySelector('[data-action=search]').click();
     notes.push(root.querySelector('.box').textContent.includes('Rejected'),!!root.querySelector('#bad'),
       !!root.querySelector('[data-action=use]'),!!root.querySelector('[data-action=apply]'));
+    const result=panel.scan({caseId:'race',offsets:[-1,0,1],seeds:[2,3,4]});
+    notes.push(result.coverage.summary.count,result.coverage.summary.skipped,root.querySelector('details').open);
+    const shown=panel.preview({caseId:'race',radius:1,event:1});
+    notes.push(shown.summary.count,root.querySelector('details').open,panel.suite().cases.length);
+    try{panel.preview({caseId:'race',radius:3})}catch(e){notes.push(/Invalid/.test(e.message))}
     const fixed=panel.runs();
     const c=R.recorder('new-take',2);
     c.push(2,'go',{actor:1,x:2});
@@ -47,10 +52,14 @@ async function differentGame(p){
     panel.destroy();notes.push(host.childElementCount);
     const frozen=R.mount(host,{game,suite,lang:'en',frozen:fixed});
     try{frozen.addCase(run)}catch(e){notes.push(/Frozen/.test(e.message))}
+    try{frozen.scan({caseId:'race'})}catch(e){notes.push(/Frozen/.test(e.message))}
     frozen.destroy();
+    const edge=R.mount(host,{game:{...game,reset:({toString:x},seed)=>({x:seed,speed:x})},suite:{...suite,base:{toString:1},trial:{toString:2},grid:{}}});
+    notes.push(edge.suite().trial.toString);
+    edge.destroy();
     return notes;
   });
-  assert.deepEqual(result,[true,false,false,false,true,2,3,3,2,0,true]);
+  assert.deepEqual(result,[true,false,false,false,6,3,false,3,true,2,true,true,2,3,3,2,0,true,true,2]);
 }
 async function main(){
   const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -79,7 +88,7 @@ async function main(){
     await p.click('#record');
     assert.equal(await p.innerText('.score'),'37/46 → 46/46');
     assert.equal(await p.inputValue('.case'),'run-1-1');
-    assert.match(await p.innerText('.instruction:nth-last-child(2)'),/扩田/);
+    assert.match(await p.innerText('.instruction.actions'),/扩田/);
     await p.click(action('prior'));assert.match(await p.innerText('.step span'),/9 \/ 10/);
     await p.click(action('next'));assert.match(await p.innerText('.step span'),/10 \/ 10/);
     const knobs='select[data-knob="price"]';
@@ -120,9 +129,16 @@ async function main(){
     await p.selectOption('#opening','43');
     await p.tap('#sow');await p.tap('#night');await p.tap('#harvest');
     assert.match(await p.innerText('#bin'),/3 \/ 10/);
+    await p.click('#record');
+    const rain=await download(p,action('suite'));
+    assert.equal(rain.cases.at(-1).seed,43);assert.equal(rain.cases.at(-1).role,'verify');
+    assert.deepEqual(R.variants(rain,{caseId:'dry-field',seeds:[42,43]}).skipped,[{seed:43,offset:0,reason:'holdout'}]);
     await differentGame(p);
     for(const lang of ['zh','en']){
       await go(lang);
+      await p.click('#panel details summary');
+      await p.click(action('sweep'));
+      assert(await p.locator('.batchResult strong').isVisible());
       for(const w of [320,375,390,640,960,961,1100,1440]){
         await p.setViewportSize({width:w,height:800});
         const overflow=await p.evaluate(()=>{

@@ -1,0 +1,348 @@
+{
+  "format": "lappatch-suite/1",
+  "game": "beacon",
+  "clock": {
+    "unit": "tick",
+    "hz": 10
+  },
+  "base": {
+    "reload": 10,
+    "arc": 120
+  },
+  "trial": {
+    "reload": 8,
+    "arc": 120
+  },
+  "grid": {
+    "reload": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "arc": [
+      70,
+      120,
+      160
+    ]
+  },
+  "cases": [
+    {
+      "id": "headland",
+      "seed": 31,
+      "steps": 544,
+      "source": "scripted",
+      "role": "tune",
+      "events": [
+        [
+          1,
+          "coil",
+          2
+        ],
+        [
+          2,
+          "cannon",
+          4
+        ],
+        [
+          3,
+          "launch"
+        ],
+        [
+          183,
+          "upgrade",
+          4
+        ],
+        [
+          184,
+          "launch"
+        ],
+        [
+          364,
+          "cannon",
+          1
+        ],
+        [
+          365,
+          "launch"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "clear",
+          "at": 182,
+          "metric": "breaches",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "id": "sweep",
+          "at": 363,
+          "metric": "kills",
+          "op": "eq",
+          "value": 15
+        },
+        {
+          "id": "finish",
+          "at": 544,
+          "metric": "phase",
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "id": "safe",
+          "at": 544,
+          "metric": "light",
+          "op": "gte",
+          "value": 5
+        },
+        {
+          "id": "thrift",
+          "at": 544,
+          "metric": "shots",
+          "op": "lte",
+          "value": 99
+        },
+        {
+          "id": "orders",
+          "at": 544,
+          "metric": "invalid",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "crossfire",
+      "seed": 31,
+      "steps": 544,
+      "source": "scripted",
+      "role": "tune",
+      "events": [
+        [
+          1,
+          "coil",
+          2
+        ],
+        [
+          2,
+          "cannon",
+          4
+        ],
+        [
+          3,
+          "launch"
+        ],
+        [
+          63,
+          "flare"
+        ],
+        [
+          183,
+          "coil",
+          3
+        ],
+        [
+          184,
+          "launch"
+        ],
+        [
+          242,
+          "flare"
+        ],
+        [
+          364,
+          "upgrade",
+          4
+        ],
+        [
+          365,
+          "launch"
+        ],
+        [
+          431,
+          "flare"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "sweep",
+          "at": 363,
+          "metric": "kills",
+          "op": "eq",
+          "value": 15
+        },
+        {
+          "id": "finish",
+          "at": 544,
+          "metric": "phase",
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "id": "saved",
+          "at": 544,
+          "metric": "light",
+          "op": "gte",
+          "value": 3
+        },
+        {
+          "id": "threats",
+          "at": 544,
+          "metric": "kills",
+          "op": "gte",
+          "value": 24
+        },
+        {
+          "id": "orders",
+          "at": 544,
+          "metric": "invalid",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "east-watch",
+      "seed": 83,
+      "steps": 544,
+      "source": "scripted",
+      "role": "verify",
+      "events": [
+        [
+          1,
+          "cannon",
+          2
+        ],
+        [
+          2,
+          "coil",
+          4
+        ],
+        [
+          3,
+          "launch"
+        ],
+        [
+          183,
+          "upgrade",
+          2
+        ],
+        [
+          184,
+          "launch"
+        ],
+        [
+          364,
+          "cannon",
+          5
+        ],
+        [
+          365,
+          "launch"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "clear",
+          "at": 182,
+          "metric": "breaches",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "at": 544,
+          "metric": "phase",
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "id": "saved",
+          "at": 544,
+          "metric": "light",
+          "op": "gte",
+          "value": 3
+        },
+        {
+          "id": "orders",
+          "at": 544,
+          "metric": "invalid",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "late-tide",
+      "seed": 47,
+      "steps": 544,
+      "source": "scripted",
+      "role": "verify",
+      "events": [
+        [
+          1,
+          "coil",
+          2
+        ],
+        [
+          2,
+          "cannon",
+          4
+        ],
+        [
+          3,
+          "launch"
+        ],
+        [
+          183,
+          "upgrade",
+          4
+        ],
+        [
+          184,
+          "launch"
+        ],
+        [
+          364,
+          "cannon",
+          1
+        ],
+        [
+          365,
+          "launch"
+        ]
+      ],
+      "checks": [
+        {
+          "id": "gate",
+          "at": 363,
+          "metric": "breaches",
+          "op": "lte",
+          "value": 1
+        },
+        {
+          "id": "finish",
+          "at": 544,
+          "metric": "phase",
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "id": "saved",
+          "at": 544,
+          "metric": "light",
+          "op": "gte",
+          "value": 3
+        },
+        {
+          "id": "thrift",
+          "at": 544,
+          "metric": "shots",
+          "op": "lte",
+          "value": 99
+        }
+      ]
+    }
+  ]
+}

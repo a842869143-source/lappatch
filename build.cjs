@@ -44,6 +44,12 @@ const skillFiles=[
   'scripts/playtest.cjs',
   'scripts/replay.js',
   'scripts/panel.js',
+  'scripts/report.js',
+  'references/coverage.md',
+  'references/report.md',
+  'assets/notebook.js',
+  'assets/mark.svg',
+  'assets/bench.js',
   'assets/room.js',
   'assets/paint.js',
   'assets/room.css',
@@ -61,10 +67,10 @@ const skillFiles=[
   'assets/native/LapPatchRunner.cs',
   'assets/native/suite.json',
 ];
-function workshop(skill) {
+function workshop(skill,guests=library()) {
   const source=name=>skill['xqc-playtest/'+name];
   const embedded=Object.fromEntries(Object.entries(skill)
-    .filter(([name])=>!name.includes('/native/')&&!name.endsWith('/panel.js')&&!name.endsWith('.yaml')&&!name.endsWith('.md')||name.endsWith('protocol.md'))
+    .filter(([name])=>/\/(?:assets\/(?!native\/|mark\.svg).*|scripts\/(?!panel\.js).*|LICENSE|package\.json|references\/(?:protocol|coverage|report)\.md)$/.test(name))
     .map(([name,data])=>[name.slice('xqc-playtest/'.length),data]));
   const data=JSON.stringify(embedded).replaceAll('<','\\u003c');
   const sample=fs.readFileSync(path.join(__dirname,'docs','showcase','harvest.json'),'utf8').replaceAll('<','\\u003c');
@@ -73,34 +79,54 @@ function workshop(skill) {
     .replace('<main id="app">',()=>'<script type="application/json" id="farm-recording">'+sample+'</script><main id="app" data-offline="1">')
     .replace('<link rel="stylesheet" href="skills/xqc-playtest/assets/room.css">',()=>'<style>'+source('assets/room.css')+'</style>')
     .replace(/<script src="([^"]+)"><\/script>/g,(_,name)=>{
-      const js=name==='kit.js'?fs.readFileSync(path.join(__dirname,name),'utf8'):source(name.slice('skills/xqc-playtest/'.length));
+      const js=['kit.js','gallery.js'].includes(name)?fs.readFileSync(path.join(__dirname,name),'utf8'):source(name.slice('skills/xqc-playtest/'.length));
       if(!js)throw Error('Missing script '+name);
       const assets=name==='kit.js'?'<script type="application/json" id="starter-files">'+data+'</script>\n':'';
       return assets+'<script>\n'+js.replace(/<(?=\/?script\b|!--)/gi,'\\x3c')+'\n</script>';
     });
   if(html.includes('<script src=')||html.includes('rel="stylesheet"'))throw Error('External dependency in workshop');
-  return html;
+  const catalog=JSON.stringify(guests).replaceAll('<','\\u003c');
+  return html.replace('<main id="app"',()=>'<script type="application/json" id="offline-games">'+catalog+'</script><main id="app"');
 }
 
-// Independent example using only the same two public browser scripts. Keep the
-// browser and CLI on the very same game model, even when opened on file://.
-function frostProject() {
+// Only release-owned source files may appear in the offline game shelf.
+// Each game is stored once and inlined on demand, or exported as a project.
+function exampleProject(name,files) {
   const read=(...where)=>fs.readFileSync(path.join(__dirname,...where),'utf8');
   const project={};
-  for(const file of ['index.html','game.js','landscape.js','farm.js','farm.css','suite.json','farm.cjs','check.cjs','README.md']){
-    project[file]=read('examples','farm',file).replaceAll('../../skills/xqc-playtest/scripts/','./');
+  for(const file of files){
+    project[file]=read('examples',name,file).replaceAll('../../skills/xqc-playtest/scripts/','./')
+      .replaceAll('../../skills/xqc-playtest/references/','./');
   }
   const fixtures=JSON.stringify(JSON.parse(project['suite.json'])).replaceAll('<','\\u003c');
   project['index.html']=project['index.html'].replace('id="fixtures"></script>',()=>'id="fixtures">'+fixtures+'</script>');
-  for(const f of ['replay.js','panel.js','playtest.cjs'])project[f]=read('skills','xqc-playtest','scripts',f);
+  for(const f of ['replay.js','panel.js','report.js','playtest.cjs'])project[f]=read('skills','xqc-playtest','scripts',f);
   for(const f of ['LICENSE','package.json'])project[f]=read('skills','xqc-playtest',f);
-  for(const f of ['panel.md','protocol.md','engines.md'])project[f]=read('skills','xqc-playtest','references',f);
+  for(const f of ['panel.md','protocol.md','engines.md','coverage.md','report.md'])project[f]=read('skills','xqc-playtest','references',f);
   return project;
+}
+function frostProject(){
+  return exampleProject('farm',['index.html','game.js','landscape.js','farm.js','farm.css','suite.json','farm.cjs','check.cjs','README.md']);
+}
+function beaconProject(){
+  return exampleProject('beacon',['index.html','game.js','harbor.js','beacon.js','beacon.css','suite.json','check.cjs','README.md']);
+}
+function noodleProject(){
+  return exampleProject('noodle',['index.html','game.js','art.js','noodle.js','noodle.css','suite.json','check.cjs','README.md']);
+}
+function library(){
+  const project = Object.fromEntries(files.map(name =>
+    [name, fs.readFileSync(path.join(__dirname, name==='index.html'?'drive.html':name), 'utf8')]));
+  return {
+    farm:{name:'Frost.zip',files:frostProject()},
+    beacon:{name:'Beacon.zip',files:beaconProject()},
+    noodle:{name:'Noodle.zip',files:noodleProject()},
+    race:{name:'LapPatch.zip',files:project}
+  };
 }
 
 function artifacts() {
-  const project = Object.fromEntries(files.map(name =>
-    [name, fs.readFileSync(path.join(__dirname, name==='index.html'?'drive.html':name), 'utf8')]));
+  const guests=library(),project=guests.race.files;
   const html = standalone(project);
   const archive = zip(project);
   const skill={};
@@ -108,10 +134,9 @@ function artifacts() {
     const name='xqc-playtest/'+file;
     skill[name]=fs.readFileSync(path.join(__dirname,'skills',name),'utf8');
   }
-  const output = { 'Playtest.html':workshop(skill), 'LapPatch.html':html, 'LapPatch.zip':archive };
+  const output = { 'Playtest.html':workshop(skill,guests), 'LapPatch.html':html, 'LapPatch.zip':archive };
   output['xqc-playtest.zip'] = zip(skill, Object.keys(skill));
-  const farm=frostProject();
-  output['Frost.zip']=zip(farm,Object.keys(farm));
+  for(const game of [guests.farm,guests.beacon,guests.noodle])output[game.name]=zip(game.files,Object.keys(game.files));
   const crypto = require('node:crypto');
   const hashes = Object.entries(output).map(([name, bytes]) => {
     const digest = crypto.createHash('sha256').update(bytes).digest('hex');
@@ -130,4 +155,4 @@ function build(outdir) {
 }
 
 if (require.main === module) build(path.resolve(process.argv[2] || 'dist'));
-module.exports = { standalone, workshop, skillFiles, frostProject, artifacts };
+module.exports = { standalone, workshop, skillFiles, frostProject, beaconProject, noodleProject, artifacts };

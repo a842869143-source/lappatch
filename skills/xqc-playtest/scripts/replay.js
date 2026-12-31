@@ -97,6 +97,130 @@
       }
     };
   }
+  // Vary inputs, never checks or deadlines. A separate suite avoids counting
+  // unrelated tests as successful trials of a particular action.
+  function axis(values,lo,hi,name) {
+    check(list(values,1,64) && [...values].every(v=>integer(v,lo,hi)) &&
+      new Set(values).size===values.length,'Use 1–64 distinct integer '+name+' in '+lo+'…'+hi);
+    return [...values].sort((a,b)=>a-b);
+  }
+  // A bare JS runtime may have neither Buffer nor TextEncoder.
+  function jsonBytes(value) {
+    const text=JSON.stringify(value);
+    let bytes=text.length;
+    for(let i=0;i<text.length;i++){
+      const code=text.charCodeAt(i);
+      if(code<128)continue;
+      // JSON escapes lone surrogates. A surrogate pair counts as four bytes.
+      bytes+=code<2048||(code>=0xd800&&code<=0xdfff)?1:2;
+    }
+    return bytes;
+  }
+  function variants(input,options={}) {
+    validate(input);
+    shape(options,['caseId','event','offsets','seeds'],'variant options');
+    const {caseId,event='all'}=options;
+    const c=input.cases.find(x=>x.id===caseId);
+    check(c,'Select an existing case ID');
+    check(event==='all'||integer(event,1,c.events.length),'Select an event by its one-based index or all');
+    const offsets=axis(options.offsets===undefined?[0]:options.offsets,-11999,11999,'offsets');
+    const seeds=axis(options.seeds===undefined?[c.seed]:options.seeds,0,2147483647,'seeds');
+    check(offsets.length*seeds.length<=64,'Use at most 64 offset × seed combinations');
+    check(c.events.length||offsets.every(n=>!n),'Timing shifts require an event. Try seeds only.');
+    const first=event==='all'?0:event-1,last=event==='all'?c.events.length-1:first;
+    const points=[], skipped=[];
+    const verify=c.role==='verify';
+    const other=input.cases.filter(row=>(row.role==='verify')!==verify);
+    const training=new Set(input.cases.filter(row=>row.role!=='verify').map(row=>row.seed));
+    function blocked(seed,offset){
+      if(offset){
+        const lo=c.events[first][0]+offset, hi=c.events[last][0]+offset;
+        if(lo<1||hi>c.steps)return 'range';
+        if((first&&lo<c.events[first-1][0])||(last+1<c.events.length&&hi>c.events[last+1][0]))return 'order';
+      }
+      if(!offset&&seed===c.seed)return;
+      // Never make a verification-only seed, or a reserved input on a shared
+      // seed, eligible for tuning. Payload and same-step action order matter.
+      for(const v of other){
+        if(v.seed!==seed)continue;
+        if(!verify&&!training.has(seed))return 'holdout';
+        if(v.events.length===c.events.length&&v.events.every((e,i)=>{
+          const original=c.events[i];
+          return e[0]===original[0]+(i>=first&&i<=last?offset:0)&&e[1]===original[1]&&same(e[2],original[2]);
+        }))return 'holdout';
+      }
+    }
+    for(const seed of seeds)for(const offset of offsets){
+      const reason=blocked(seed,offset);
+      if(reason){skipped.push({seed,offset,reason});continue}
+      points.push({id:c.id,seed,offset});
+    }
+    check(points.length,'No usable variants. Check timing, action order and reserved seeds.');
+    check(points.length*c.steps<=24000&&points.length*c.checks.length<=1024,
+      'Variants exceed 24,000 steps or 1,024 checks. Narrow the range.');
+    // Bound expansion before making independent copies of large event payloads.
+    const header={...input,cases:[]};
+    const perCase=jsonBytes(c)+96+c.events.length*4;
+    check(jsonBytes(header)+perCase*points.length<=32*1024*1024,'Variants could exceed 32 MiB. Narrow the range.');
+    const suite=deepCopy(header);
+    const ids=new Map(input.cases.map(row=>[row.id,row]));
+    for(const point of points){
+      const copy=deepCopy(c);
+      const {seed,offset}=point;
+      if(offset||seed!==c.seed){
+        copy.source='generated';copy.seed=seed;
+        for(let i=first;i<=last;i++)copy.events[i][0]+=offset;
+        // Replaying after --extend must still match a frozen sweep. Reuse
+        // the generated ID only if it identifies exactly the same test.
+        const tag='-e'+event+'-'+(offset<0?'m':'p')+Math.abs(offset)+'-s'+seed;
+        for(let n=0;;n++){
+          const tail=tag+(n?'-'+n:'');
+          copy.id=c.id.slice(0,64-tail.length)+tail;
+          const old=ids.get(copy.id);
+          if(!old||old.source==='generated'&&equivalent(old,copy))break;
+        }
+        ids.set(copy.id,copy);
+        point.id=copy.id;
+      }
+      suite.cases.push(copy);
+    }
+    return {suite:validate(suite),caseId,event,seeds,offsets,points,skipped};
+  }
+  // Compare validated inputs independently of names, goals and role. Ordering
+  // matters for simultaneous actions and arrays, but not for named fields.
+  function sameRoute(a,b) {
+    return a.seed===b.seed&&same(a.events,b.events);
+  }
+  // A recorder has no context about the rest of a suite. Apply this at the
+  // join point. A held-out recording never becomes tuning data and a replay
+  // already used to tune cannot count again as independent verification.
+  function preserveRole(suite,row) {
+    const reserved=suite.cases.filter(c=>c.role==='verify'&&c.seed===row.seed);
+    const training=suite.cases.filter(c=>c.role!=='verify'&&c.seed===row.seed);
+    const held=row.role==='verify'||reserved.some(c=>sameRoute(c,row))||(reserved.length&&!training.length);
+    if(held&&training.some(c=>sameRoute(c,row)))return null;
+    return held?{...row,role:'verify'}:row;
+  }
+  function equivalent(a,b) {
+    return a.steps===b.steps&&(a.role??'tune')===(b.role??'tune')&&
+      same(a.checks,b.checks)&&sameRoute(a,b);
+  }
+  // Regenerate from the original source to avoid importing altered actions or
+  // promoting a verification case. Keep original names and recorded provenance.
+  function extend(input,batch) {
+    const {caseId,event,offsets,seeds,suite}=batch;
+    validate(suite);
+    const expected=variants(input,{caseId,event,offsets,seeds}).suite;
+    check(suite.game===expected.game&&same(suite.clock,expected.clock)&&same(suite.base,expected.base)&&
+      same(suite.grid,expected.grid)&&suite.cases.length===expected.cases.length&&
+      suite.cases.every((c,i)=>c.source===expected.cases[i].source&&equivalent(c,expected.cases[i])),
+      'Variant source or cases changed. Generate a fresh batch.');
+    const cases=[...input.cases];
+    for(const row of expected.cases)if(!cases.some(c=>equivalent(c,row)))cases.push(row);
+    const merged=validate({...input,cases});
+    check(jsonBytes(merged)<32*1024*1024,'Combined suite exceeds 32 MiB. Narrow the range.');
+    return deepCopy(merged);
+  }
   function plan(input, options={}) {
     validate(input);
     shape(options,['set','lock','search'],'options');
@@ -112,6 +236,9 @@
     const params=[suite.base,suite.trial];
     if (search) {
       check(suite.cases.some(c => c.role!=='verify'), 'Search needs at least one tuning case');
+      for(const row of suite.cases)if(row.role==='verify'){
+        check(preserveRole(suite,row),'Verification input already used for tuning in '+row.id+'. Reserve a separate input.');
+      }
       const axes=keys(suite.grid).filter(k => !lock.includes(k));
       const size=axes.reduce((n,k) => n*suite.grid[k].length,1);
       check(size<=512,'Search exceeds 512 combinations. Narrow the grid or lock a parameter.');
@@ -203,6 +330,19 @@
     });
     return true;
   }
+  // Compare the decimal values a JSON replay actually displays. Binary
+  // subtraction can reject 0.8 at the inclusive edge of 0.7 ± 0.1.
+  function near(actual,target,tolerance) {
+    if(actual===target||tolerance===0)return actual===target;
+    const parts=[actual,target,tolerance].map(value=>{
+      const [mantissa,power='0']=String(value).split('e');
+      const fraction=mantissa.split('.')[1]||'';
+      return [BigInt(mantissa.replace('.','')),Number(power)-fraction.length];
+    });
+    const scale=Math.min(...parts.map(p=>p[1]));
+    const [a,b,t]=parts.map(([m,e])=>m*10n**BigInt(e-scale));
+    return (a>b?a-b:b-a)<=t;
+  }
   function pass(frame,rule,caseId) {
     const actual=frame[rule.metric];
     check(own(frame,rule.metric) && typeof actual===typeof rule.value,
@@ -210,7 +350,7 @@
     if(rule.op==='eq')return actual===rule.value;
     if(rule.op==='gte')return actual>=rule.value;
     if(rule.op==='lte')return actual<=rule.value;
-    return Math.abs(actual-rule.value)<=rule.tolerance;
+    return near(actual,rule.value,rule.tolerance);
   }
   function totals(rows) {
     const sum=fn=>rows.reduce((v,r)=>v+Number(fn(r)),0);
@@ -239,7 +379,7 @@
     const s=p.suite;
     const names=keys(s.base);
     const span=names.map(k=>{
-      const vals=[s.base[k],s.trial[k],...(s.grid[k]??[])];
+      const vals=[s.base[k],s.trial[k],...(own(s.grid,k)?s.grid[k]:[])];
       return Math.max(...vals)-Math.min(...vals)||1;
     });
     const picks=[];
@@ -257,7 +397,8 @@
   // running game code. A frozen base must describe the very same test inputs.
   function review(p,data,frozen) {
     verifyRuns(p,data);
-    if(frozen) {
+    if(frozen!=null) {
+      check(frozen?.format==='lappatch-runs/1','Expected matching frozen runs');
       verifyRuns(frozen.plan,frozen);
       for(const k of ['game','clock','base','cases']) {
         check(same(p.suite[k],frozen.plan.suite[k]),'Frozen baseline differs in '+k);
@@ -285,6 +426,54 @@
   function run(game,suite,options={},frozen) {
     const p=plan(suite,options);
     return score(p,simulate(game,p),frozen);
+  }
+  // Group only consecutive measured offsets. A gap or a seed change always
+  // starts a new window. A point passes only when every check at it passes.
+  function coverage(batch,report) {
+    const {suite,caseId,event,offsets,seeds,skipped}=batch;
+    validate(suite);
+    check(report?.format==='lappatch-report/1'&&report.game===suite.game&&
+      same(report.clock,suite.clock)&&same(report.base,suite.base)&&id(caseId)&&
+      list(batch.points,suite.cases.length,suite.cases.length)&&list(skipped,0,64)&&
+      list(report.cases,suite.cases.length,suite.cases.length)&&list(report.rows,1,1024),
+      'Expected a report for the requested variants');
+    check(same(offsets,axis(offsets,-11999,11999,'offsets'))&&same(seeds,axis(seeds,0,2147483647,'seeds'))&&
+      offsets.length*seeds.length===batch.points.length+skipped.length&&offsets.length*seeds.length<=64,
+      'Variant axes or counts changed');
+    const points=[], windows=[];
+    let next=0,excluded=0;
+    for(const seed of seeds)for(const offset of offsets){
+      const skip=skipped[excluded];
+      if(skip?.seed===seed&&skip.offset===offset){
+        check(['range','order','holdout'].includes(skip.reason),'Unknown skip reason');
+        excluded++;continue;
+      }
+      const i=points.length,point=batch.points[i],c=suite.cases[i],result=report.cases[i];
+      check(point?.seed===seed&&point.offset===offset&&point.id===c.id&&c.seed===seed&&
+        result?.id===c.id&&result.steps===c.steps&&result.source===c.source&&result.role===(c.role??'tune'),
+        'Variant plan and report differ');
+      const rows=report.rows.slice(next,next+c.checks.length);
+      next+=c.checks.length;
+      for(const [j,rule] of [...c.checks].sort((a,b)=>a.at-b.at).entries()){
+        const r=rows[j];
+        check(r?.case===c.id&&r.role===(c.role??'tune')&&
+          Object.keys(rule).every(k=>r[k]===rule[k])&&
+          r.was===pass({[rule.metric]:r.before},rule,c.id)&&r.now===pass({[rule.metric]:r.after},rule,c.id),
+          'Variant check and report differ');
+      }
+      const summary=totals(rows),passed=summary.after===summary.count;
+      points.push({...point,...summary,passed,firstMiss:rows.find(r=>!r.now)??null,
+        firstLoss:rows.find(r=>r.was&&!r.now)??null});
+      const last=windows.at(-1);
+      if(last&&last.seed===seed&&last.to+1===offset&&last.passed===passed)last.to=offset;
+      else windows.push({seed,from:offset,to:offset,passed});
+    }
+    check(next===report.rows.length&&points.length===batch.points.length&&excluded===skipped.length,
+      'Unexpected variant result count');
+    const count=points.length,passed=points.filter(p=>p.passed).length;
+    return {caseId,event,seeds:[...seeds],offsets:[...offsets],points,windows,skipped:deepCopy(skipped),
+      summary:{count,passed,failed:count-passed,lost:points.filter(p=>p.lost).length,skipped:skipped.length},
+      firstMiss:points.find(p=>p.firstMiss)?.firstMiss??null,firstLoss:points.find(p=>p.firstLoss)?.firstLoss??null};
   }
   // Reduce a current-code regression. Keep timestamps and the exact failed rule.
   // An adapter can reject incomplete moves. An invalid replay is never evidence.
@@ -320,12 +509,30 @@
     check(keepsLoss(c.events),'Reduced case was not repeatable');
     return {suite:s,original,remaining:c.events.length,attempts,loss};
   }
+  function coverageLines(c) {
+    const s=c.summary;
+    const signed=n=>(n>0?'+':'')+n;
+    const lines=['Sweep '+c.caseId+' · event '+c.event+' · '+s.passed+'/'+s.count+' variants passed · '+
+      s.lost+' with new losses · '+s.skipped+' skipped'];
+    for(const w of c.windows){
+      lines.push('Seed '+w.seed+' · '+(w.passed?'pass':'miss')+' '+signed(w.from)+(w.to===w.from?'':'…'+signed(w.to)));
+    }
+    for(const [title,r] of [['First miss',c.firstMiss],['First regression',c.firstLoss]]){
+      if(!r)continue;
+      const p=c.points.find(item=>item.id===r.case);
+      lines.push(title+' · seed '+p.seed+' · offset '+signed(p.offset)+' · '+r.case+'/'+r.id+' @ '+r.at);
+    }
+    for(const p of c.skipped)lines.push('Skipped seed '+p.seed+' · offset '+signed(p.offset)+' · '+p.reason);
+    lines.push('Only the selected case was swept. Retest the complete suite before adopting a change.');
+    return lines;
+  }
   function markdown(r) {
     const cell=x=>String(x).replace(/[\\`*_[\]<>|&~!]/g,ch=>'&#'+ch.charCodeAt(0)+';');
     const fmt=p=>keys(p).map(k=>cell(k)+'='+p[k]).join(', ')||'—';
     const s=r.summary;
     const lines=['## '+cell(r.game)+' · '+s.before+'/'+s.count+' → '+s.after+'/'+s.count,
       '', 'Base ('+r.baseline+') '+fmt(r.base),'','Trial '+fmt(r.params),'',
+      ...(r.coverage?[...coverageLines(r.coverage).map(line=>'- '+cell(line)),'']:[]),
       '| Case | Check | '+r.clock.unit+' | Metric | Before | After | Outcome |',
       '| --- | --- | ---: | --- | ---: | ---: | --- |'];
     for(const row of r.rows)lines.push('| '+[row.case+(row.role==='verify'?' (verify)':''),row.id,row.at,
@@ -338,5 +545,5 @@
     }
     return lines.join('\n');
   }
-  Object.assign(exports,{validate,validateCase,plan,validatePlan,recorder,trace,simulate,verifyRuns,checkDefaults,review,score,run,reduce,markdown});
+  Object.assign(exports,{validate,validateCase,plan,validatePlan,recorder,sameRoute,equivalent,preserveRole,variants,extend,coverage,coverageLines,trace,simulate,verifyRuns,checkDefaults,review,score,run,reduce,markdown});
 })(typeof module==='object'?module.exports:(globalThis.Playtest={}));

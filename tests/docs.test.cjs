@@ -68,7 +68,14 @@ test('Workshop links cover every starter and the actual independent measurement'
     assert.ok(urls.find(u=>u.searchParams.get('connect')==='1'));
     assert.ok(urls.find(u=>u.pathname.endsWith('/drive.html')));
     assert.ok(urls.find(u=>u.pathname.endsWith('/examples/farm/')));
-    assert.ok(links.some(l=>l.endsWith('/Frost.zip')));
+    assert.ok(urls.some(u=>u.searchParams.get('learn')==='1'));
+    assert.ok(urls.some(u=>u.searchParams.get('challenge')==='burst'));
+    assert.ok(urls.some(u=>u.pathname.endsWith('/examples/beacon/')&&u.searchParams.get('challenge')==='ice'));
+    assert.ok(urls.some(u=>u.pathname.endsWith('/examples/noodle/')));
+    for(const asset of ['Frost.zip','Beacon.zip','Noodle.zip','Playtest.html','xqc-playtest.zip']){
+      assert.ok(links.some(l=>l.endsWith('/releases/latest/download/'+asset)),asset);
+    }
+    assert.ok(doc.includes(l==='zh'?'## 安装 Skill':'## Install the skill'));
     pages.push(urls.map(u=>{u.searchParams.delete('lang');return u.href}).sort());
   }
   assert.deepEqual(...pages);

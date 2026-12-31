@@ -6,7 +6,7 @@ const url=new URL(location.href);
 if(url.pathname.endsWith('/drive.html')){
   document.querySelector('nav .word').href='index.html?lang='+(url.searchParams.get('lang')==='en'?'en':'zh');
 }
-let zh=(url.searchParams.get('lang') || Garage.lang || navigator.language).startsWith('zh');
+let zh=(url.searchParams.get('lang') || document.querySelector('meta[name=lp-lang]')?.content || Garage.lang || navigator.language).startsWith('zh');
 const t=(a,b)=>zh?a:b;
 const tunes=Pit.presets;
 const letters=['0','A','B','C'];
